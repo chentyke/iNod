@@ -25,8 +25,16 @@ public struct ThreadPages: Sendable {
     /// Returns the newly inserted comments, including an empty list for an all-duplicate page.
     public mutating func merge(_ page: PostDetail, requestedPage: Int) -> [ForumComment]? {
         guard page.postId == detail.postId, page.postPage == requestedPage, canLoad(requestedPage) else { return nil }
-        var ids = Set(detail.comments.map(\.id))
-        let added = page.comments.filter { ids.insert($0.id).inserted }
+        var incoming = Dictionary(page.comments.map { ($0.id, $0) }, uniquingKeysWith: {
+            $1.replyPriority > $0.replyPriority ? $1 : $0
+        })
+        for index in detail.comments.indices {
+            guard let copy = incoming.removeValue(forKey: detail.comments[index].id),
+                  copy.replyPriority > detail.comments[index].replyPriority else { continue }
+            detail.comments[index].pined = copy.pined
+            detail.comments[index].hot = copy.hot
+        }
+        let added = page.comments.compactMap { incoming.removeValue(forKey: $0.id) }
         if requestedPage < loaded.lowerBound {
             detail.comments.insert(contentsOf: added, at: 0)
             loaded = requestedPage...loaded.upperBound
@@ -37,4 +45,8 @@ public struct ThreadPages: Sendable {
         total = max(loaded.upperBound, page.postPageCount)
         return added
     }
+}
+
+private extension ForumComment {
+    var replyPriority: Int { pined == true ? 2 : hot == true ? 1 : 0 }
 }

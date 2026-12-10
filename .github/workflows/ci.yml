@@ -33,7 +33,9 @@ jobs:
         shell: bash
         run: |
           git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/ci-scope.mjs >> "$GITHUB_OUTPUT"
-      - name: Check SwiftUI code against docs/DESIGN.md
+      - name: Test repository checks
+        run: node --test scripts/tests/*.test.mjs
+      - name: Check SwiftUI colors and layout
         run: node scripts/check-design.mjs
       - name: Prepare the icon checker dependencies
         run: pipx run scripts/icons/manage.py --help

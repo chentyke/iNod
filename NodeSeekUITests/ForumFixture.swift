@@ -18,11 +18,16 @@ enum ForumFixture {
                                   showsUnreadMessage: Bool = false, responseSteps: [String: [[String: Any]]] = [:],
                                   extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment["NODESEEK_UI_TEST_WEBSITE"] = try? json(signedInAsAuthor: signedInAsAuthor, authorID: authorID,
-                                                                    openingMarkdown: openingMarkdown, firstReplyMarkdown: firstReplyMarkdown,
-                                                                    assetResponses: assetResponses, signatures: signatures, replyDraft: replyDraft,
-                                                                    showsUnreadNotice: showsUnreadNotice,
-                                                                    showsUnreadMessage: showsUnreadMessage, responseSteps: responseSteps)
+        do {
+            app.launchEnvironment["NODESEEK_UI_TEST_WEBSITE"] = try json(
+                signedInAsAuthor: signedInAsAuthor, authorID: authorID, openingMarkdown: openingMarkdown,
+                firstReplyMarkdown: firstReplyMarkdown, assetResponses: assetResponses, signatures: signatures,
+                replyDraft: replyDraft, showsUnreadNotice: showsUnreadNotice,
+                showsUnreadMessage: showsUnreadMessage, responseSteps: responseSteps
+            )
+        } catch {
+            preconditionFailure("Cannot prepare the offline website: \(error)")
+        }
         if opensThread { app.launchEnvironment["NODESEEK_UI_TEST_OPEN_POST"] = "\(threadID)" }
         if opensSidebar { app.launchArguments.append("--ui-test-open-sidebar") }
         if opensConversation { app.launchEnvironment["NODESEEK_UI_TEST_OPEN_CONVERSATION"] = "\(peerID):\(peerName)" }

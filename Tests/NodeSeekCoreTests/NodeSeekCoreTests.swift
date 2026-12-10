@@ -160,6 +160,9 @@ func postActivityDateKeepsWebsiteTimestampRules(_ rawDate: String, _ expectedTim
     for (floor, page) in [(0,1),(10,1),(11,2),(20,2),(21,3)] {
         let item = try JSONDecoder().decode(AccountPost.self, from: Data("{\"id\":\"123-\(floor)\",\"postID\":123,\"title\":\"test\",\"floor\":\(floor),\"excerpt\":null,\"rank\":0}".utf8))
         #expect(item.page == page)
+        let link = PostAddress.floorURL(postID: item.postID, floor: floor)
+        #expect(PostAddress(link.absoluteString)?.page == page)
+        #expect(link.fragment == String(floor))
         #expect(item.summary.id == 123)
     }
 }
