@@ -185,16 +185,45 @@ public final class AccountSession {
         await refresh(force: true)
     }
 
-    public func signOut() async throws {
-        guard !isSigningOut, let user else { return }
+    public func signOut(userID: Int, locally: Bool = false) async throws {
+        guard !isSigningOut, user?.id == userID else { throw CancellationError() }
         isSigningOut = true
         defer { isSigningOut = false }
         if let refreshTask { await refreshTask.task.value }
-        _ = try await website.reader.accountAction(path: "/api/account/signOut", body: [:], userID: user.id, headers: ["x-csrf-challenge":"simple-token"])
-        resetSession()
-        let snapshot = try await website.bootstrap(force: true)
+        guard user?.id == userID else { throw CancellationError() }
+
+        if locally {
+            await Self.clearWebsiteLogin(in: .default())
+        } else {
+            _ = try await website.action(path: "/api/account/signOut", body: [:], userID: userID,
+                                         headers: ["x-csrf-challenge": "simple-token"])
+        }
+
+        // Discard the old document so the check cannot reuse its signed-in account.
+        website.resetAuthentication()
+        let snapshot: AuthenticationSnapshot
+        do {
+            snapshot = try await website.bootstrap(force: true)
+            guard snapshot.ready else { throw SiteError.invalidResponse }
+        } catch {
+            // The old account must not remain accessible if the check is blocked.
+            resetSession()
+            failure = LoadFailure(error)
+            throw error
+        }
         observe(snapshot, expectedRevision: revision)
         guard snapshot.user == nil else { throw SiteError.message("官网仍显示登录状态，请稍后重试。") }
+    }
+
+    static func clearWebsiteLogin(in store: WKWebsiteDataStore) async {
+        // Only inspect domains. WebKit can leave subdomain cookies behind when removing a site record.
+        let cookies = store.httpCookieStore
+        for cookie in await cookies.allCookies() {
+            let domain = cookie.domain.lowercased()
+            if domain == "nodeseek.com" || domain.hasSuffix(".nodeseek.com") {
+                await cookies.deleteCookie(cookie)
+            }
+        }
     }
 
     private func resetSession() {

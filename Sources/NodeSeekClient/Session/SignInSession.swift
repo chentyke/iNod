@@ -48,7 +48,10 @@ public final class SignInSession {
         let encoded = String(decoding: try JSONEncoder().encode(body), as: UTF8.self)
         guard let json = try await page.callJavaScript(SignInScripts.submit, arguments: ["body": encoded, "token": verificationToken]) as? String else { throw SiteError.invalidResponse }
         let data = Data(json.utf8)
-        if let result = try JSONSerialization.jsonObject(with: data) as? [String: Any], let error = result["__error"] as? String { throw SiteError.message(error) }
+        if let result = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if result["__needsWebsite"] as? Bool == true { throw SiteError.verificationRequired }
+            if let error = result["__error"] as? String { throw SiteError.message(error) }
+        }
         return try JSONDecoder().decode(SignInResponse.self, from: data)
     }
 

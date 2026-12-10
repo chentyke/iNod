@@ -1,6 +1,7 @@
 import Foundation
 import NodeSeekCore
 import Testing
+import WebKit
 @testable import NodeSeekClient
 
 @MainActor
@@ -91,6 +92,62 @@ struct AccountSessionTests {
         await #expect(throws: CancellationError.self) { try await action.value }
         #expect(account.signInStatus == .signedIn)
         #expect(!opened)
+    }
+
+    #if DEBUG
+    @Test(arguments: [true, false])
+    func signOutChecksTheWebsiteBeforeChangingAccounts(stillSignedIn: Bool) async throws {
+        let member = try snapshot(signedIn: true)
+        let result = try snapshot(signedIn: stillSignedIn)
+        var reads = 0
+        let website = SiteDataStore(disk: nil) {
+            reads += 1
+            return reads == 1 ? member : result
+        }
+        website.responsesForUITests = ["POST /api/account/signOut": Data(#"{"success":true}"#.utf8)]
+        let account = AccountSession(website: website) { _ in member }
+        await account.refresh()
+        if stillSignedIn {
+            await #expect(throws: SiteError.self) { try await account.signOut(userID: 42) }
+        } else {
+            try await account.signOut(userID: 42)
+        }
+        #expect(account.signInStatus == (stillSignedIn ? .signedIn : .signedOut))
+        #expect(reads == 2)
+    }
+
+    @Test func blockedSignOutPreservesTheAccountForVerification() async throws {
+        let member = try snapshot(signedIn: true)
+        let website = SiteDataStore(disk: nil) { member }
+        website.responsesForUITests = [:]
+        website.responseStepsForUITests = ["POST /api/account/signOut": [
+            .init(data: nil, delayMilliseconds: nil, error: "官网未返回可读取的数据 (403)", subsequentResponses: nil)
+        ]]
+        let account = AccountSession(website: website) { _ in member }
+        await account.refresh()
+        await #expect(throws: CancellationError.self) { try await account.signOut(userID: 99) }
+        do {
+            try await account.signOut(userID: 42)
+            Issue.record("Expected a verification prompt")
+        } catch {
+            #expect(LoadFailure(error).kind == .verificationRequired)
+        }
+        #expect(account.signInStatus == .signedIn)
+        #expect(account.user?.id == 42)
+    }
+    #endif
+
+    @Test func localSignOutOnlyClearsNodeSeekCookies() async throws {
+        let store = WKWebsiteDataStore.nonPersistent()
+        for domain in ["www.nodeseek.com", ".nodeseek.com", "example.org", "notnodeseek.com"] {
+            let cookie = try #require(HTTPCookie(properties: [
+                .name: "test", .value: "sample", .domain: domain, .path: "/"
+            ]))
+            await store.httpCookieStore.setCookie(cookie)
+        }
+        await AccountSession.clearWebsiteLogin(in: store)
+        let remaining = await store.httpCookieStore.allCookies()
+        #expect(remaining.map(\.domain).sorted() == ["example.org", "notnodeseek.com"])
     }
 
     private func session(load: @escaping @MainActor (Bool) async throws -> AuthenticationSnapshot) -> AccountSession {
