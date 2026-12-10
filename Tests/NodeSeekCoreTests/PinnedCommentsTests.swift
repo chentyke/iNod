@@ -53,6 +53,31 @@ import Testing
     #expect(pages.merge(last, requestedPage: 3) == nil)
 }
 
+@Test func overlappingPagesPromoteRepliesWithoutLosingReactionsOrReportingNewRows() throws {
+    var pages = ThreadPages(try threadForDisplay([(11, 11, false), (12, 12, false)], page: 2, total: 3))
+    pages.apply(.like, count: 42, to: 12)
+    let first = try threadForDisplay([(12, 12, false)], hotCommentIndices: [0], total: 3)
+    let earlier = pages.merge(first, requestedPage: 1)
+    #expect(earlier?.isEmpty == true)
+    #expect(pages.detail.replies.map(\.id) == [12, 11])
+    #expect(pages.detail.replies.first?.hot == true)
+
+    let last = try threadForDisplay([
+        (21, 21, false), (12, 12, true), (22, 22, false), (21, 21, true), (12, 12, false)
+    ], page: 3, total: 3)
+    let result = pages.merge(last, requestedPage: 3)
+    let added = try #require(result)
+    #expect(added.map(\.id) == [21, 22])
+    #expect(added.first?.pined == true)
+    #expect(pages.loaded == 1...3)
+    #expect(pages.detail.comments.map(\.id) == [11, 12, 21, 22])
+    #expect(pages.detail.replies.map(\.id) == [12, 21, 11, 22])
+    let promoted = try #require(pages.detail.replies.first)
+    #expect(promoted.pined == true)
+    #expect(promoted.liked == true)
+    #expect(promoted.likeCount == 42)
+}
+
 @Test func invalidOrUnrelatedPagesLeaveTheReadingPositionAlone() throws {
     var pages = ThreadPages(try threadForDisplay([(20, 20, false)], page: 2, total: 4))
     for (postID, page, requested) in [(88, 3, 3), (42, 1, 3), (42, 4, 4), (42, 0, 0)] {

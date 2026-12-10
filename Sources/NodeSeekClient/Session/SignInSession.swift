@@ -12,9 +12,7 @@ public final class SignInSession {
     private var verificationStarted = Date.now
 
     public init() {
-        var configuration = WebPage.Configuration()
-        configuration.websiteDataStore = .default()
-        page = WebPage(configuration: configuration, navigationDecider: VerificationNavigation())
+        page = SitePage.make(navigationDecider: VerificationNavigation())
     }
 
     public func monitor() async {

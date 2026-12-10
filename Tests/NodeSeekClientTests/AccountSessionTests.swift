@@ -1,10 +1,15 @@
 import Foundation
 import NodeSeekCore
 import Testing
+import WebKit
 @testable import NodeSeekClient
 
 @MainActor
 struct AccountSessionTests {
+    @Test func websitePagesShareTheDefaultDataStore() {
+        #expect(SitePage.configuration().websiteDataStore === WKWebsiteDataStore.default())
+    }
+
     @Test(arguments: [true, false])
     func pendingActionWaitsForTheExistingLoginCheck(signedIn: Bool) async throws {
         let response = try snapshot(signedIn: signedIn)
@@ -93,12 +98,64 @@ struct AccountSessionTests {
         #expect(!opened)
     }
 
+    @Test(arguments: [true, false])
+    func switchingAccountsOrSigningOutDeletesSavedPages(signOut: Bool) async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let disk = PersistentResponseStore(directory: directory)
+        let website = SiteDataStore(disk: disk, defaults: defaults)
+        let member = try snapshot(signedIn: true)
+        website.observe(member)
+        let saved = [
+            website.feedKey(.home, includeBlocked: false, viewerID: 42),
+            website.threadKey(id: 10, page: 2, includeBlocked: false, viewerID: 42)
+        ]
+        for key in saved {
+            disk.insert(Data("42".utf8), kind: key.kind, path: key.path, owner: key.userID)
+        }
+        await disk.finishPendingWrites()
+        website.observe(member)
+        for key in saved {
+            #expect(website.cached(Int.self, key: key) == 42)
+        }
+
+        if signOut {
+            website.resetAuthentication()
+        } else {
+            website.observe(try snapshot(signedIn: true, id: 99))
+        }
+        await disk.finishPendingWrites()
+        let reopened = PersistentResponseStore(directory: directory)
+        for key in saved {
+            #expect(reopened.data(kind: key.kind, path: key.path, owner: key.userID) == nil)
+        }
+    }
+
+    @Test func aWriteFromBeforeSignOutCannotSucceedAfterTheSameAccountReturns() async throws {
+        let member = try snapshot(signedIn: true)
+        let website = SiteDataStore(disk: nil) { member }
+        _ = try await website.bootstrap()
+        var sent = false
+        await #expect(throws: CancellationError.self) {
+            try await website.write(path: "/api/content/new-comment", userID: 42, postID: 10) {
+                sent = true
+                website.resetAuthentication()
+                website.observe(member)
+                return true
+            }
+        }
+        #expect(sent)
+    }
+
     private func session(load: @escaping @MainActor (Bool) async throws -> AuthenticationSnapshot) -> AccountSession {
         AccountSession(website: SiteDataStore(disk: nil), loadAuthentication: load)
     }
 
-    private func snapshot(signedIn: Bool) throws -> AuthenticationSnapshot {
-        let user = signedIn ? #"{"id":42,"name":"Test user"}"# : "null"
+    private func snapshot(signedIn: Bool, id: Int = 42) throws -> AuthenticationSnapshot {
+        let user = signedIn ? #"{"id":\#(id),"name":"Test user"}"# : "null"
         return try JSONDecoder().decode(AuthenticationSnapshot.self, from: Data("{\"ready\":true,\"user\":\(user)}".utf8))
     }
 }

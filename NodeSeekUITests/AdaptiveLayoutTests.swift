@@ -1,9 +1,5 @@
 import XCTest
 
-/// Checks docs/DESIGN.md rule 9 on whatever screen the tests run on — iPhone, iPad or a Mac window:
-/// iPhone keeps cards in one readable, centred column, iPad and wide Mac windows split the community home into a
-/// feed column beside a readable thread column, the Mac keeps new post in its sidebar and page actions in its window toolbar,
-/// and hardware-keyboard shortcuts reach new-post and reply.
 @MainActor
 final class AdaptiveLayoutTests: XCTestCase {
     // Element frames are in screen points, so app sizes are scaled by `ForumFixture.pointScale`.
@@ -16,7 +12,6 @@ final class AdaptiveLayoutTests: XCTestCase {
     private let maximumFeedPaneWidth = 400 * ForumFixture.pointScale
     /// How far the reply bar sits inside the cards.
     private let replyBarInset = 4 * ForumFixture.pointScale
-    /// docs/DESIGN.md allows 2 points between gaps that should match.
     private let tolerance: CGFloat = 2
 
     private var isPadSplit: Bool {
