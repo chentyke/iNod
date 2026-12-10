@@ -6,6 +6,91 @@ import Testing
 
 @MainActor
 struct ThreadCacheTests {
+    @Test func replacementNeverUsesBytesFromThePreviousOwner() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = PersistentResponseStore(directory: directory, lifetime: 60)
+        let before = Date.now.addingTimeInterval(-1)
+        disk.insert(Data([1]), kind: "feed", path: "/", owner: 1)
+        await disk.finishPendingWrites()
+        #expect(disk.data(kind: "feed", path: "/", owner: 1, now: before) == nil)
+        #expect(disk.data(kind: "feed", path: "/", owner: 1) == Data([1]))
+
+        disk.removeAll()
+        disk.insert(Data([2]), kind: "feed", path: "/", owner: 2)
+        let immediate = disk.data(kind: "feed", path: "/", owner: 2)
+        #expect(immediate == nil || immediate == Data([2]))
+        await disk.finishPendingWrites()
+        let reopened = PersistentResponseStore(directory: directory)
+        #expect(reopened.data(kind: "feed", path: "/", owner: 1) == nil)
+        #expect(reopened.data(kind: "feed", path: "/", owner: 2) == Data([2]))
+        await reopened.finishPendingWrites()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).count == 2)
+    }
+
+    @Test(arguments: [false, true])
+    func failedDiskChangeDiscardsTheOldIndexOnReopen(replace: Bool) async throws {
+        let files = FileManager.default
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? files.removeItem(at: root) }
+        let directory = root.appending(path: "pages")
+        let backup = root.appending(path: "original")
+        let disk = PersistentResponseStore(directory: directory)
+        disk.insert(Data([1]), kind: "thread", path: "/post-7-1", owner: 1)
+        await disk.finishPendingWrites()
+        #expect(disk.data(kind: "thread", path: "/post-7-1", owner: 1) == Data([1]))
+
+        // Make both the index and its contents unwritable, then restore the old files.
+        try files.moveItem(at: directory, to: backup)
+        try Data().write(to: directory)
+        if replace {
+            disk.insert(Data([2]), kind: "thread", path: "/post-7-1", owner: 1)
+        } else {
+            disk.removeAll()
+        }
+        await disk.finishPendingWrites()
+        try files.removeItem(at: directory)
+        try files.moveItem(at: backup, to: directory)
+        #expect(disk.data(kind: "thread", path: "/post-7-1", owner: 1) == nil)
+        let reopened = PersistentResponseStore(directory: directory)
+        #expect(reopened.data(kind: "thread", path: "/post-7-1", owner: 1) == nil)
+        reopened.insert(Data([3]), kind: "thread", path: "/post-7-1", owner: 1)
+        await reopened.finishPendingWrites()
+        let recovered = PersistentResponseStore(directory: directory)
+        #expect(recovered.data(kind: "thread", path: "/post-7-1", owner: 1) == Data([3]))
+        await recovered.finishPendingWrites()
+        #expect(try files.contentsOfDirectory(atPath: directory.path).count == 2)
+    }
+
+    @Test(arguments: [true, false])
+    func sharedReadChecksInvalidationForEveryCaller(invalidate: Bool) async throws {
+        let website = SiteDataStore(disk: nil)
+        let key = website.threadKey(id: 7, page: 1, includeBlocked: false, viewerID: 1)
+        var fetches = 0
+        func read() async throws -> Int {
+            try await website.value(key: key, lifetime: 60, force: true) {
+                fetches += 1
+                if invalidate {
+                    // Queue invalidation behind this fetch, before the callers resume.
+                    Task { @MainActor in await website.invalidateThread(id: 7, userID: 1) }
+                }
+                return Data("1".utf8)
+            }
+        }
+        let first = Task.immediate { try await read() }
+        let second = Task.immediate { try await read() }
+        for task in [first, second] {
+            if invalidate {
+                await #expect(throws: CancellationError.self) { try await task.value }
+            } else {
+                #expect(try await task.value == 1)
+            }
+        }
+        #expect(fetches == 1)
+        let fresh: Int = try await website.value(key: key, lifetime: 60, force: true) { Data("2".utf8) }
+        #expect(fresh == 2)
+    }
+
     enum Change: CaseIterable {
         case reply, bookmark, reaction, editReply, pinReply, newPost
 

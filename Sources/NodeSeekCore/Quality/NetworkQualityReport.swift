@@ -57,6 +57,10 @@ public struct NetworkQualityReport: Sendable, Equatable, Codable {
         }
     }
 
+    package var addresses: [IPFamily: String] {
+        [.v4: ipv4.value?.address, .v6: ipv6.value?.address].compactMapValues { $0 }
+    }
+
     /// Steps worth running again: failed or cancelled ones, and measured ones with a missing part
     /// (one speed direction, the address owner, one route or one reputation source).
     public var retryableSteps: [NetworkQualityStep] {
@@ -66,9 +70,13 @@ public struct NetworkQualityReport: Sendable, Equatable, Codable {
             case .speed: return speed.value?.needsRetry == true
             case .ipv4: return ipv4.value?.ownerIssue != nil
             case .ipv6: return ipv6.value?.ownerIssue != nil
-            case .ipDetails: return ipDetails.value?.contains { $0.hasFailure } ?? false
+            case .ipDetails:
+                guard let profiles = ipDetails.value else { return false }
+                return profiles.contains(where: \.hasFailure) || !Set(addresses.keys).isSubset(of: profiles.map(\.family))
             case .routes: return routes.value?.contains { $0.issue != nil } ?? false
-            case .reputation: return reputation.value?.contains { $0.issue != nil } ?? false
+            case .reputation:
+                guard let records = reputation.value else { return false }
+                return records.contains { $0.issue != nil } || !Set(addresses.keys).isSubset(of: records.map(\.family))
             case .nat: return nat.value?.issue != nil
             case .mailPort: return false
             case .services: return services.value?.contains { $0.issue != nil } ?? false
@@ -103,11 +111,22 @@ public struct NetworkQualityReport: Sendable, Equatable, Codable {
         copy.ipv4 = ipv4.keepingAddress(from: previous.ipv4)
         copy.ipv6 = ipv6.keepingAddress(from: previous.ipv6)
         copy.routes = routes.keepingRecords(from: previous.routes, issue: \.issue)
-        if copy.ipv4.value?.address == previous.ipv4.value?.address, copy.ipv6.value?.address == previous.ipv6.value?.address {
-            copy.reputation = reputation.keepingRecords(from: previous.reputation, issue: \.issue)
+        let unchanged = copy.unchangedFamilies(from: previous)
+        if ipDetails.status.canRetry, let profiles = previous.ipDetails.value {
+            let kept = profiles.filter { unchanged.contains($0.family) }
+            if kept.contains(where: { $0.route.result.isMeasured || $0.usage.result.isMeasured }) {
+                copy.ipDetails = .measured(kept)
+            }
         }
+        let applicable = previous.reputation.map { $0.filter { unchanged.contains($0.family) } }
+        copy.reputation = reputation.keepingRecords(from: applicable, issue: \.issue)
         copy.services = services.keepingRecords(from: previous.services, issue: \.issue)
         return copy
+    }
+
+    package func unchangedFamilies(from previous: Self?) -> Set<IPFamily> {
+        let earlier = previous?.addresses ?? [:]
+        return Set(addresses.filter { earlier[$0.key] == $0.value }.keys)
     }
 
     /// Resets `steps` to pending so a retry runs them again and keeps everything else.
@@ -166,9 +185,10 @@ public struct NetworkQualityReport: Sendable, Equatable, Codable {
 
 private extension QualityResult {
     func keepingAddress(from previous: Self) -> Self where Value == IPEgress {
-        guard var address = previous.value, address.ownerIssue != nil else { return self }
+        guard var address = previous.value else { return self }
         switch self {
         case .failed(let issue):
+            if address.ownerIssue == nil { return previous }
             address.ownerIssue = issue
             return .measured(address)
         case .cancelled: return previous
@@ -177,8 +197,7 @@ private extension QualityResult {
     }
 
     func keepingRecords<Record>(from previous: Self, issue: WritableKeyPath<Record, QualityIssue?>) -> Self where Value == [Record] {
-        guard let records = previous.value, records.contains(where: { $0[keyPath: issue] == nil }),
-              records.contains(where: { $0[keyPath: issue] != nil }) else { return self }
+        guard let records = previous.value, records.contains(where: { $0[keyPath: issue] == nil }) else { return self }
         switch self {
         case .failed(let failure):
             var kept = records

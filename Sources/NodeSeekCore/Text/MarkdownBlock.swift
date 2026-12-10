@@ -34,9 +34,14 @@ public enum MarkdownBlock: Equatable, Sendable {
             let line = lines[index], trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("::::"), let tabs = MarkdownTab.parse(lines, from: index) {
                 flush(); result.append(.tabs(tabs.items)); index = tabs.nextIndex; continue
-            } else if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
-                flush(); let fence = String(trimmed.prefix(3)); var code: [String] = []; index += 1
-                while index < lines.count && !lines[index].trimmingCharacters(in: .whitespaces).hasPrefix(fence) { code.append(lines[index]); index += 1 }
+            } else if let fence = MarkdownFence(trimmed) {
+                flush()
+                var code: [String] = []
+                index += 1
+                while index < lines.count && !fence.closes(lines[index].trimmingCharacters(in: .whitespaces)) {
+                    code.append(lines[index])
+                    index += 1
+                }
                 result.append(.code(code.joined(separator: "\n")))
             } else if let match = trimmed.firstMatch(of: headingRule) {
                 flush(); result.append(.heading(String(match.1)))
@@ -93,5 +98,22 @@ public enum MarkdownBlock: Equatable, Sendable {
             index += 1
         }
         flush(); return result
+    }
+}
+
+struct MarkdownFence {
+    let marker: Character
+    let length: Int
+
+    init?(_ opening: String) {
+        guard let first = opening.first, first == "`" || first == "~" else { return nil }
+        let count = opening.prefix(while: { $0 == first }).count
+        guard count >= 3 else { return nil }
+        marker = first
+        length = count
+    }
+
+    func closes(_ line: String) -> Bool {
+        line.allSatisfy { $0 == marker } && line.count >= length
     }
 }

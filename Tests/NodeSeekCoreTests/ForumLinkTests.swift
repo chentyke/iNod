@@ -2,6 +2,20 @@ import Foundation
 import Testing
 @testable import NodeSeekCore
 
+@Test func validFloorTakesPrecedenceOverAnOutdatedPage() throws {
+    for (floor, page) in [(0, 1), (10, 1), (11, 2), (21, 3)] {
+        let address = try #require(PostAddress("/post-7-5#\(floor)"))
+        #expect(address.page == page)
+        #expect(address.floor == floor)
+    }
+    #expect(PostAddress("/post-7#11")?.page == 2)
+    for fragment in ["-1", "comments"] {
+        let address = try #require(PostAddress("/post-7-3#\(fragment)"))
+        #expect(address.floor == nil)
+        #expect(address.page == 3)
+    }
+}
+
 @Test func forumLinksNormalizeCommonWebsiteForms() throws {
     for value in ["https://www.nodeseek.com/post-123-2#11","http://nodeseek.com/post-123-2#11","/post-123-2#11","https://NODESEEK.COM:443/post-123-2#11"] {
         let address = try #require(PostAddress(value))

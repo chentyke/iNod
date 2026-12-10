@@ -12,36 +12,52 @@ import Testing
     #expect(MarkdownBlock.parse(draft.content) == [.text("原有正文"), .image(alt: "图片", url: first), .image(alt: "图片", url: second)])
 }
 
-@Test func replyReferenceRestoresQuotedLinesSeparatelyFromTheAnswer() {
-    let body = "\n我的回复\n\n> 我写的引用\n\n"
+@Test func replyDraftKeepsHandwrittenMarkdownSeparateFromTheRecipientAndPhotos() throws {
+    let typedImage = "\n![图片](<https://example.com/typed.jpg>)\n"
+    let body = "\n\n> 手写引用\n\n我的回复" + typedImage
+    let mode = EditorMode.reply(postID: 42)
     for quote: String? in [nil, "", "一行\n\n> 嵌套引用\n![图片](<https://example.com/test.png>)\n"] {
+        var draft = EditorDraft(content: body)
+        draft.target = ThreadReplyTarget(name: "读者", floor: 7, quote: quote)
+        let photo = try #require(URL(string: "https://cdn.example.com/photo.jpg"))
+        draft.images = [photo]
+        let saved = try JSONEncoder().encode(draft)
+        var restored = try JSONDecoder().decode(EditorDraft.self, from: saved)
+        #expect(restored == draft)
+        #expect(restored.content == body)
         let reference = EditorDraft.replyReference(postID: 42, floor: 7, name: "读者", quote: quote)
-        var draft = EditorDraft(content: reference + body)
-        #expect(draft.removeReplyReference(postID: 24) == nil)
-        #expect(draft.content == reference + body)
-        let target = draft.removeReplyReference(postID: 42)
-        #expect(target?.name == "读者")
-        #expect(target?.floor == 7)
-        #expect(target?.quote == quote)
-        #expect(draft.content == body)
+        #expect(restored.body(for: mode)["content"] as? String == reference + body + "\n![图片](<https://cdn.example.com/photo.jpg>)\n")
+        restored.target = nil
+        restored.images.removeAll()
+        #expect(restored == EditorDraft(content: body))
+        #expect(restored.body(for: mode)["content"] as? String == body)
     }
 }
 
-@Test func replyPhotoStripPreservesTextImageOrderAndImageOnlyReplies() throws {
-    let first = try #require(URL(string: "https://cdn.example.com/first(1).png"))
-    let second = try #require(URL(string: "https://cdn.example.com/second.jpg"))
-    for text in ["", "第一行\n![图片](<https://example.com/inline.jpg>)\n最后一行  \n"] {
-        var draft = EditorDraft(content: text)
-        draft.appendHostedImage(first)
-        draft.appendHostedImage(second)
-        let stored = draft
-        let images = draft.removeTrailingHostedImages()
-        #expect(draft.content == text)
-        #expect(images == [first, second])
-        for image in images { draft.appendHostedImage(image) }
-        #expect(draft == stored)
-        #expect(draft.validation(for: .reply(postID: 123)) == nil)
+@Test func plainDraftKeepsLiteralReplyAndImageSyntax() throws {
+    let text = EditorDraft.replyReference(postID: 42, floor: 7, name: "读者", quote: "手写") + "正文\n![图片](<https://example.com/typed.jpg>)\n"
+    let stored = try JSONSerialization.data(withJSONObject: ["content": text, "rank": 0, "title": "", "category": "daily"])
+    let draft = try JSONDecoder().decode(EditorDraft.self, from: stored)
+    #expect(draft.target == nil)
+    #expect(draft.images.isEmpty)
+    #expect(draft.content == text)
+    #expect(draft.body(for: .reply(postID: 42))["content"] as? String == text)
+}
+
+@Test func replyPhotoStripPreservesOrderAndAllowsImageOnlyReplies() throws {
+    let mode = EditorMode.reply(postID: 123)
+    var draft = EditorDraft()
+    draft.target = ThreadReplyTarget(name: "读者", floor: 2, quote: "原文")
+    #expect(draft.validation(for: mode) != nil)
+    draft.target = nil
+    draft.images = try ["first(1).png", "second.jpg"].map { name in
+        try #require(URL(string: "https://cdn.example.com/\(name)"))
     }
+    let saved = try JSONEncoder().encode(draft)
+    let restored = try JSONDecoder().decode(EditorDraft.self, from: saved)
+    #expect(restored == draft)
+    #expect(restored.validation(for: mode) == nil)
+    #expect(restored.body(for: mode)["content"] as? String == "\n![图片](<https://cdn.example.com/first(1).png>)\n\n![图片](<https://cdn.example.com/second.jpg>)\n")
 }
 
 @Test func editorKeepsWebsiteModesAndAccountDraftsSeparate() {

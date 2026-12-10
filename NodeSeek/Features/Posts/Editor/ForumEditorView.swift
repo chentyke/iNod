@@ -25,22 +25,14 @@ struct ForumEditorView: View {
     @State private var showsStickers = false
     @State private var showsPhotos = false
     @State private var insertingPhotos = false
-    @State private var replyContext = ThreadReplyDraft()
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsVote = false
     @State private var showsReceive = false
     @FocusState private var isFocused: Bool
-    private var storedDraft: EditorDraft {
-        guard case .reply(let postID) = request.mode else { return draft }
-        var reply = replyContext
-        reply.text = draft.content
-        return reply.editorDraft(postID: postID)
-    }
     private var canPublish: Bool {
         !sending && !insertingPhotos && ownerID != nil && ownerID == account.user?.id
-            && storedDraft.validation(for: request.mode) == nil
-            && (replyTitle == nil || !draft.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !replyContext.images.isEmpty)
+            && draft.validation(for: request.mode) == nil
     }
 
     var body: some View {
@@ -81,14 +73,14 @@ struct ForumEditorView: View {
             .task(id:account.user?.id) { initialize() }
             .task { if request.mode == .newPost { await categories.refresh() } }
             .modifier(EditorPhotoSelection(ownerID: ownerID, presented: $showsPhotos, uploading: $insertingPhotos) { url in
-                if replyTitle != nil { replyContext.images.append(url) }
+                if replyTitle != nil { draft.images.append(url) }
                 else { draft.appendHostedImage(url) }
             } onError: { error = $0 })
-            .task(id: storedDraft) {
+            .task(id: draft) {
                 guard initialized, let ownerID else { return }
                 do {
                     try await Task.sleep(for: .milliseconds(300))
-                    if !published { EditorDraftStore.save(storedDraft, ownerID: ownerID, mode: request.mode) }
+                    if !published { EditorDraftStore.save(draft, ownerID: ownerID, mode: request.mode) }
                 } catch {}
             }
             .onDisappear(perform: saveForLater)
@@ -117,7 +109,7 @@ struct ForumEditorView: View {
 
     private func replyHeading(title: String, showsQuote: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let target = replyContext.target, target.quote == nil {
+            if let target = draft.target, target.quote == nil {
                 Label("回复 \(target.name)  #\(target.floor)", image: .inkReply)
                     .font(.subheadline).foregroundStyle(Color.seekGreen)
             }
@@ -130,27 +122,27 @@ struct ForumEditorView: View {
     }
 
     @ViewBuilder private func replyQuote(lines: Int) -> some View {
-        if let target = replyContext.target, target.quote != nil {
-            ReplyQuoteHeader(target: target, excerptLines: lines) { replyContext.target = nil }
+        if let target = draft.target, target.quote != nil {
+            ReplyQuoteHeader(target: target, excerptLines: lines) { draft.target = nil }
                 .accessibilityIdentifier("full-reply-quote")
         }
     }
 
     private var replyPhotos: some View {
-        ReplyPhotoStrip(images: replyContext.images) { replyContext.images.remove(at: $0) }
+        ReplyPhotoStrip(images: draft.images) { draft.images.remove(at: $0) }
             .disabled(sending)
     }
 
     private var replyPreview: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let target = replyContext.target, target.quote != nil, case .reply(let postID) = request.mode {
+                if let target = draft.target, target.quote != nil, case .reply(let postID) = request.mode {
                     ForumMarkdown(markdown: target.reference(postID: postID) + draft.content)
                 } else {
                     ForumMarkdown(markdown: draft.content)
                 }
-                ForEach(replyContext.images.indices, id: \.self) { index in
-                    ForumImageView(url: replyContext.images[index], alt: "图片 \(index + 1)")
+                ForEach(draft.images.indices, id: \.self) { index in
+                    ForumImageView(url: draft.images[index], alt: "图片 \(index + 1)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -179,15 +171,15 @@ struct ForumEditorView: View {
     private func replyWorkspace(title: String, availableSize: CGSize) -> some View {
         let wide = availableSize.width >= 720 && !typeSize.isAccessibilitySize
         let compactHeight = availableSize.height < 500
-        let hasPhotos = !replyContext.images.isEmpty
-        let hasSideColumn = wide && (preview || hasPhotos || replyContext.target?.quote != nil)
+        let hasPhotos = !draft.images.isEmpty
+        let hasSideColumn = wide && (preview || hasPhotos || draft.target?.quote != nil)
         let headerPhotos = !wide && compactHeight && !preview && hasPhotos
         let previewAction = preview ? (wide ? "收起预览" : "继续撰写") : "预览"
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 replyHeading(title: title, showsQuote: !wide && !preview)
                 if headerPhotos {
-                    replyPhotos.frame(width: replyContext.images.count == 1 ? 60 : 148, height: 60)
+                    replyPhotos.frame(width: draft.images.count == 1 ? 60 : 148, height: 60)
                 }
             }
             .padding(.top, compactHeight ? 8 : 18).padding(.bottom, compactHeight ? 8 : 16)
@@ -347,9 +339,8 @@ struct ForumEditorView: View {
 
     private func saveForLater() {
         guard initialized, !published, let ownerID else { return }
-        let value = storedDraft
-        EditorDraftStore.save(value, ownerID: ownerID, mode: request.mode)
-        onDraftSaved?(value, ownerID)
+        EditorDraftStore.save(draft, ownerID: ownerID, mode: request.mode)
+        onDraftSaved?(draft, ownerID)
     }
 
     private func initialize() {
@@ -358,10 +349,6 @@ struct ForumEditorView: View {
         draft = EditorDraftStore.load(ownerID: user.id, mode: request.mode) ?? request.seed
         if !request.seed.content.isEmpty, draft.content != request.seed.content,
            case .reply = request.mode { draft.content += "\n\n" + request.seed.content }
-        if case .reply(let postID) = request.mode {
-            replyContext = ThreadReplyDraft(stored: draft, postID: postID)
-            draft.content = replyContext.text
-        }
         initialized = true
         isFocused = true
     }
@@ -387,7 +374,7 @@ struct ForumEditorView: View {
             if request.mode == .newPost, !categories.items.contains(where: { $0.id == draft.category && !$0.adminOnly }) {
                 throw SiteError.message("这个版块已不能发帖，请重新选择版块。")
             }
-            let result: ReactionResponse = try await account.website.perform(.publish(draft: storedDraft, mode: request.mode), userID: ownerID, affectedPostID: request.affectedPostID)
+            let result: ReactionResponse = try await account.website.perform(.publish(draft: draft, mode: request.mode), userID: ownerID, affectedPostID: request.affectedPostID)
             guard result.success else { throw SiteError.message(result.message ?? "提交未成功，请重试。") }
             published = true
             EditorDraftStore.save(nil, ownerID: ownerID, mode: request.mode)

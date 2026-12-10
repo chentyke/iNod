@@ -59,6 +59,23 @@ import Testing
     #expect(MarkdownBlock.parse(tabs[0].markdown) == [.code(":::\n::::")])
 }
 
+@Test(arguments: ["~", "`"])
+func codeFenceRequiresMatchingMarkerLengthAndNoTrailingText(_ marker: String) {
+    let short = String(repeating: marker, count: 3)
+    let opening = short + marker
+    let other = marker == "~" ? "````" : "~~~~"
+    let content = "a\n\(short)\n# heading\n\(opening)tail\n\(other)\n::::"
+    let source = "\(opening)swift\n\(content)\n  \(opening)\(marker) \t\n# After"
+    #expect(MarkdownBlock.parse(source) == [.code(content), .heading("After")])
+    #expect(MarkdownBlock.parse("\(opening)\n\(content)") == [.code(content)])
+    let grouped = ":::: tabs\n::: tab-item 示例\n\(source)\n:::\n::::"
+    guard case .tabs(let tabs) = MarkdownBlock.parse(grouped).first else {
+        Issue.record("没有显示报告标签")
+        return
+    }
+    #expect(tabs.first?.markdown == source)
+}
+
 @Test func incompleteTabGroupKeepsItsContent() {
     let source = ":::: tabs\n::: tab-item 示例\n正文"
     #expect(MarkdownBlock.parse(source) == [.text(source)])
