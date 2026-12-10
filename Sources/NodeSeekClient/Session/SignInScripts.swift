@@ -35,12 +35,15 @@ enum SignInScripts {
 
     static let submit = #"""
     try {
-        if(location.origin!=='https://www.nodeseek.com')throw new Error('登录页面地址不正确，请重新打开。');
+        if(location.origin!=='https://www.nodeseek.com')return JSON.stringify({__error: '登录页面地址不正确，请重新打开。'});
         const headers={'Content-Type':'application/json',...(token?{'x-captcha-token':token,'x-captcha-source':'turnstile'}:{})};
         const response=await fetch('/api/account/signIn',{method:'POST',credentials:'same-origin',cache:'no-store',headers,body,signal:AbortSignal.timeout(15000)});
-        let result;try{result=await response.json();}catch{throw new Error('官网未返回可读取的数据 ('+response.status+')，请使用官网登录。');}
-        if(typeof result.success!=='boolean')throw new Error(result.message||'官网返回了无法读取的登录结果。');
+        let result;try{result=await response.json();}catch{return JSON.stringify({__error: '官网未返回可读取的数据 ('+response.status+')，请使用官网登录。'});}
+        if(typeof result.success!=='boolean')return JSON.stringify({__error: result.message||'官网返回了无法读取的登录结果。'});
         return JSON.stringify(result);
-    }catch(e){return JSON.stringify({__error:e.name==='TimeoutError'?'登录请求超时，请检查登录状态后再试。':e.message||String(e)});}
+    } catch (error) {
+        if (error?.name === 'TimeoutError') return JSON.stringify({__error:'登录请求超时，请检查登录状态后再试。'});
+        throw error;
+    }
     """#
 }

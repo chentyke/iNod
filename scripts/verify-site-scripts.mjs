@@ -83,4 +83,9 @@ assert.deepEqual(JSON.parse(captured.options.body),{otp_code:'123456',otp_sessio
 status=403;reply={success:false,message:'OTP_EXPIRED_OR_NOT_EXIST'};
 assert.equal(JSON.parse(await login('{}','',fetch,{origin})).message,'OTP_EXPIRED_OR_NOT_EXIST');
 assert.match(JSON.parse(await login('{}','',fetch,{origin:'https://example.com'})).__error,/地址/);
+const brokenFetch = async () => { throw new TypeError('帖子.id'); };
+await assert.rejects(action('/api/account/example', '', {}, brokenFetch), TypeError);
+await assert.rejects(login('{}', '', brokenFetch, {origin}), TypeError);
+const timeout = async () => { throw new DOMException('timed out', 'TimeoutError'); };
+assert.match(JSON.parse(await login('{}', '', timeout, {origin})).__error, /超时/);
 console.log('Website request checks passed: signing, server errors, empty-body actions, avatar multipart, and both sign-in steps. No network requests sent.');

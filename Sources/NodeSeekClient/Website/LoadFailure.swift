@@ -76,7 +76,7 @@ public struct LoadFailure: Equatable, Sendable {
                 return forStatus(status, service: service) ?? LoadFailure(message: "\(service) 返回了错误（\(status)），请稍后重试。")
             case .message(let text):
                 if let code = statusCode(in: text), let failure = forStatus(code, service: service) { return failure }
-                return text.contains(where: \.isHan) ? LoadFailure(message: text) : generic
+                return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? generic : LoadFailure(message: text)
             case .invalidResponse:
                 return LoadFailure(message: error.errorDescription ?? generic.advice)
             }
@@ -152,8 +152,4 @@ public struct LoadFailure: Equatable, Sendable {
             nil
         }
     }
-}
-
-private extension Character {
-    var isHan: Bool { unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) } }
 }

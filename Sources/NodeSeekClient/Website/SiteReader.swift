@@ -88,29 +88,27 @@ final class SiteReader {
     }
 
     private func runScript(_ script: String, arguments: [String: Any] = [:]) async throws -> Any? {
-        let boundedScript = #"""
+        let boundedScript = SiteScripts.handlingErrors(in: #"""
         const fetch = async (url, options = {}) => {
             try { return await globalThis.fetch(url, {...options,signal:AbortSignal.timeout(\#(Int(Self.requestTimeout * 1000)))}); }
             catch(e) {
-                if (e.name === 'TimeoutError' || e.name === 'AbortError') throw new Error('\#(ScriptNetworkError.timedOut)');
-                if (e instanceof TypeError) throw new Error(navigator.onLine === false ? '\#(ScriptNetworkError.offline)' : '\#(ScriptNetworkError.unreachable)');
+                if (e.name === 'TimeoutError' || e.name === 'AbortError') throw {__networkError: \#(URLError.timedOut.rawValue)};
+                if (e instanceof TypeError) throw {__networkError: navigator.onLine === false ? \#(URLError.notConnectedToInternet.rawValue) : \#(URLError.cannotConnectToHost.rawValue)};
                 throw e;
             }
         };
-        try {
-        """# + script + #"""
-        } catch(e) { return JSON.stringify({__error:e.message||String(e)}); }
-        """#
+        """# + script)
         let requestPage = page
         let result = try await requestPage.callJavaScript(boundedScript, arguments: arguments)
         guard requestPage === storedPage else { throw CancellationError() }
         return result
     }
 
-    private func checkedScriptData(_ result: Any?) throws -> Data {
+    func checkedScriptData(_ result: Any?) throws -> Data {
         guard let json = result as? String else { throw SiteError.invalidResponse }
         let data = Data(json.utf8)
         if let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let code = object["__networkError"] as? Int { throw URLError(URLError.Code(rawValue: code)) }
             switch object["__postAccess"] as? String {
             case "level": throw PostAccessError.levelRequired(object["rank"] as? Int)
             case "signIn": throw PostAccessError.signInRequired
@@ -118,7 +116,6 @@ final class SiteReader {
             default: break
             }
             if let message = object["__error"] as? String {
-                if let networkError = ScriptNetworkError.urlError(for: message) { throw networkError }
                 if object["__needsWebsite"] as? Bool == true {
                     needsWebsite = true
                     if object["__status"] != nil || message.hasSuffix("(403)") || message.contains("需要完成验证") {
@@ -260,19 +257,4 @@ final class SiteReader {
     }
 
     static let requestTimeout: TimeInterval = 15
-}
-
-enum ScriptNetworkError {
-    static let timedOut = "连接超时，请检查网络后重试。"
-    static let offline = "网络未连接，请检查网络设置后重试。"
-    static let unreachable = "无法连接 NodeSeek，请检查网络后重试。"
-
-    static func urlError(for message: String) -> URLError? {
-        switch message {
-        case timedOut: URLError(.timedOut)
-        case offline: URLError(.notConnectedToInternet)
-        case unreachable: URLError(.cannotConnectToHost)
-        default: nil
-        }
-    }
 }
