@@ -16,7 +16,6 @@ actor ImageWorkLimiter {
         do {
             try Task.checkCancellation()
             data = try await download()
-            // Hold the download slot while waiting for a decoder so responses cannot pile up in memory.
             try await decodes.acquire(prioritized: prioritized)
         } catch {
             await downloads.release()

@@ -1,5 +1,17 @@
 enum SiteScripts {
-    // Selectors and fields read from the live NodeSeek website on 2026-10-15.
+    static func handlingErrors(in script: String) -> String {
+        #"""
+        try {
+            \#(script)
+        } catch (error) {
+            if (typeof error?.__error === 'string' || Number.isInteger(error?.__networkError)) {
+                return JSON.stringify(error);
+            }
+            throw error;
+        }
+        """#
+    }
+
     static func feed(includeBlocked: Bool = false) -> String {
         #"""
         const includeBlocked = \#(includeBlocked);
@@ -59,7 +71,7 @@ enum SiteScripts {
 
     static let thread = #"""
     const post = window.__config__?.postData;
-    if (!post) throw new Error('没有找到帖子内容');
+    if (!post) throw {__error: '没有找到帖子内容'};
     return JSON.stringify({...post, views: String(post.views), comments: post.comments.filter(c => !c.blocked)});
     """#
 
@@ -70,7 +82,7 @@ enum SiteScripts {
     }
     const root = document.querySelector('article.post-content') ?? document.querySelector('article')
         ?? document.querySelector('#nsk-body-left-block, #nsk-frame-block');
-    if (!root) throw new Error('官网暂未返回页面内容');
+    if (!root) throw {__error: '官网暂未返回页面内容'};
     root.querySelectorAll('script,style,.user-card').forEach(e => e.remove());
     root.querySelectorAll('a[href]').forEach(a => {
         const url = URL.parse(a.getAttribute('href'), location.href);
@@ -82,7 +94,7 @@ enum SiteScripts {
         const text = e.textContent.trim();
         return text ? (/^H/.test(e.tagName) ? '## ' : e.tagName === 'LI' ? '- ' : '') + text : '';
     }).filter(Boolean).join('\n\n');
-    if (!markdown) throw new Error('官网暂未返回页面内容');
+    if (!markdown) throw {__error: '官网暂未返回页面内容'};
     return JSON.stringify(markdown);
     """#
 
@@ -119,52 +131,46 @@ enum SiteScripts {
     });
     """#
 
-    // Parse the server-rendered document without running its scripts, images, or ads.
     static func document(_ extraction: String, checkingPostAccess: Bool = false) -> String {
         #"""
-        try {
-            const response = await fetch(path, {credentials:'same-origin', cache:'no-store'});
-            if (response.headers.get('cf-mitigated') === 'challenge') {
-                return JSON.stringify({__error:'官网需要完成验证，请打开官网后重试。',__needsWebsite:true});
-            }
-            const checkingPostAccess = \#(checkingPostAccess);
-            if (!response.ok && !checkingPostAccess) return JSON.stringify({__status:response.status,__error:'官网请求失败 ('+response.status+')',__needsWebsite:response.status===403});
-            const document = new DOMParser().parseFromString(await response.text(), 'text/html');
-            \#(checkingPostAccess ? postAccess : "")
-            const isForumPage = !!document.querySelector('#nsk-body');
-            if (!response.ok) return JSON.stringify({__status:response.status,__error:'官网请求失败 ('+response.status+')',__needsWebsite:response.status===403 && !isForumPage});
-            const encoded = document.querySelector('script#temp-script[type="application/json"]')?.textContent.trim();
-            if (!encoded && checkingPostAccess && isForumPage) {
-                throw new Error('官网没有返回可读取的帖子内容。');
-            }
-            if (!encoded) return JSON.stringify({__error:'官网需要完成验证，请打开官网后重试。',__needsWebsite:true});
-            const config = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), c=>c.charCodeAt(0))));
-            if (!config || typeof config !== 'object' || !Array.isArray(config.allCategory)) throw new Error('官网数据格式发生变化');
-            const window = {__config__:config};
-            const location = new URL(response.url);
-            const content = (() => {
+        const response = await fetch(path, {credentials:'same-origin', cache:'no-store'});
+        if (response.headers.get('cf-mitigated') === 'challenge') {
+            return JSON.stringify({__error:'官网需要完成验证，请打开官网后重试。',__needsWebsite:true});
+        }
+        const checkingPostAccess = \#(checkingPostAccess);
+        if (!response.ok && !checkingPostAccess) return JSON.stringify({__status:response.status,__error:'官网请求失败 ('+response.status+')',__needsWebsite:response.status===403});
+        const document = new DOMParser().parseFromString(await response.text(), 'text/html');
+        \#(checkingPostAccess ? postAccess : "")
+        const isForumPage = !!document.querySelector('#nsk-body');
+        if (!response.ok) return JSON.stringify({__status:response.status,__error:'官网请求失败 ('+response.status+')',__needsWebsite:response.status===403 && !isForumPage});
+        const encoded = document.querySelector('script#temp-script[type="application/json"]')?.textContent.trim();
+        if (!encoded && checkingPostAccess && isForumPage) {
+            throw {__error: '官网没有返回可读取的帖子内容。'};
+        }
+        if (!encoded) return JSON.stringify({__error:'官网需要完成验证，请打开官网后重试。',__needsWebsite:true});
+        const config = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), c=>c.charCodeAt(0))));
+        if (!config || typeof config !== 'object' || !Array.isArray(config.allCategory)) throw {__error: '官网数据格式发生变化'};
+        const window = {__config__:config};
+        const location = new URL(response.url);
+        const content = (() => {
         """# + extraction + #"""
-            })();
-            const authentication = (() => {
+        })();
+        const authentication = (() => {
         """# + readiness + #"""
-            })();
-            return {content, authentication};
-        } catch(e) { return JSON.stringify({__error:e.message||String(e)}); }
+        })();
+        return {content, authentication};
         """#
     }
 
-    /// Reads the document the page has just loaded, in the same shape as `document(_:)`.
     static func loadedDocument(_ extraction: String) -> String {
         #"""
-        try {
-            const content = (() => {
+        const content = (() => {
         """# + extraction + #"""
-            })();
-            const authentication = (() => {
+        })();
+        const authentication = (() => {
         """# + readiness + #"""
-            })();
-            return {content, authentication};
-        } catch(e) { return JSON.stringify({__error:e.message||String(e)}); }
+        })();
+        return {content, authentication};
         """#
     }
 

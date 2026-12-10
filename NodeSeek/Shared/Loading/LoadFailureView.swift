@@ -2,17 +2,11 @@ import NodeSeekClient
 import NodeSeekCore
 import SwiftUI
 
-/// Fills a page that has nothing to show because its request failed: what happened, what to do, and a way to do it.
-///
-/// One button carries the likely fix; at most one quieter link offers the next thing to try.
 struct LoadFailureView: View {
     let failure: LoadFailure
-    /// The title when the failure has no more specific one, such as "无法确认登录状态".
     var fallbackTitle: String?
     var isRetrying = false
-    /// Offers the website even when the failure itself doesn't call for it, for a page the site can also show.
     var offersWebsite = false
-    /// The site's page for what failed to load. "打开官网" opens it in the reader's browser.
     var websiteURL = NodeSeekRoute.home.url
     let retry: () -> Void
     /// Shows the site inside the app for its human check. Only there does finishing the check unblock
@@ -31,7 +25,6 @@ struct LoadFailureView: View {
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            // The title's line box carries about 5 points of air above its glyphs; the advice's barely any.
             .padding(.top, Self.gap - 5)
             .padding(.bottom, Self.gap)
             button(for: actions.primary, primary: true)
@@ -96,8 +89,6 @@ struct LoadFailureView: View {
     private static let gap: CGFloat = 20
 }
 
-/// A one-line note above content that is still on screen after a refresh failed. It names the problem
-/// and offers a retry without pushing the content away.
 struct LoadFailureBanner: View {
     let failure: LoadFailure
     var isRetrying = false
@@ -113,8 +104,6 @@ struct LoadFailureBanner: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: retry) {
-                // The button's own side padding makes up the capsule's right inset, so the words sit
-                // as far from the right edge as the symbol does from the left.
                 Text("重试").fontWeight(.semibold)
                     .padding(.horizontal, Self.inset - Self.buttonInset)
                     .frame(minHeight: 36).contentShape(.rect)

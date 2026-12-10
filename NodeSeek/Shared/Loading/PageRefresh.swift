@@ -18,7 +18,6 @@ extension ScenePhase {
 }
 
 extension View {
-    /// Registers this page's reload action with the menu bar's manual refresh command while the view is visible.
     func menuRefreshable(_ action: @escaping @MainActor () async -> Void) -> some View {
         modifier(MenuRefreshModifier(action: action))
     }

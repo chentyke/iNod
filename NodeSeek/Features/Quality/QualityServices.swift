@@ -17,22 +17,21 @@ enum QualityServices {
         guard usesSamples else { return LiveNetworkQualityTester() }
         let defaults = UserDefaults.standard
         let scenario = defaults.string(forKey: "qualitySample").flatMap(QualitySampleScenario.init) ?? .complete
-        return SampleNetworkQualityTester(scenario: scenario, pace: pace)
+        return SampleNetworkQualityTester(scenario: scenario, delayScale: delayScale)
     }
 
     static var device: any DeviceBenchmarking {
-        if usesSamples { return SampleDeviceBenchmark(pace: pace) }
+        if usesSamples { return SampleDeviceBenchmark(delayScale: delayScale) }
         return LiveDeviceBenchmark()
     }
 
     /// Launch arguments arrive as strings; `double(forKey:)` parses them.
-    static var pace: Double {
-        let pace = UserDefaults.standard.double(forKey: "qualityPace")
-        return pace > 0 ? pace : 1
+    static var delayScale: Double {
+        let delayScale = UserDefaults.standard.double(forKey: "qualityDelayScale")
+        return delayScale > 0 ? delayScale : 1
     }
 }
 
-/// The connection the phone would test on right now, shown before a run starts.
 @MainActor @Observable
 final class CurrentNetworkMonitor {
     private(set) var context = NetworkContext(kind: .other)

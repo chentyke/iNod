@@ -3,6 +3,15 @@ import Testing
 @testable import NodeSeekCore
 
 struct AccountSettingsTests {
+    @Test func passwordCharactersAreOnlyASCIILettersDigitsAndThreePunctuationMarks() {
+        let allowed = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-_"
+        for byte in UInt8(0)...127 {
+            let character = String(UnicodeScalar(byte))
+            #expect(PasswordValidation.containsOnlyAllowedCharacters(character) == allowed.contains(character))
+        }
+        #expect(!PasswordValidation.containsOnlyAllowedCharacters("ａｂｃ１２３"))
+    }
+
     @Test func passwordValidationAcceptsValidInputAndExplainsViolations() {
         let empty = PasswordValidation(currentPassword: "", newPassword: "", confirmation: "")
         #expect(!empty.canSubmit)

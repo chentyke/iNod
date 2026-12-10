@@ -4,7 +4,6 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// Gives the Mac window a native toolbar in place of its title strip. Pages fill it through `macToolbar(_:items:)`.
     func macWindowToolbar(_ model: MacToolbarModel) -> some View {
         background(MacWindowToolbarInstaller(model: model).frame(width: 0, height: 0).accessibilityHidden(true))
     }
@@ -31,7 +30,6 @@ private struct MacWindowToolbarInstaller: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard let titlebar = window?.windowScene?.titlebar else { return }
-            // The window title only repeated the app name; the toolbar takes the whole strip, lined up with the traffic lights.
             titlebar.titleVisibility = .hidden
             titlebar.toolbarStyle = .unified
             titlebar.toolbar = toolbar.toolbar
@@ -47,7 +45,6 @@ private struct MacWindowToolbarInstaller: UIViewRepresentable {
 final class MacWindowToolbar: NSObject, NSToolbarDelegate, UITextFieldDelegate {
     let toolbar = NSToolbar(identifier: "iNod.window")
     private let model: MacToolbarModel
-    /// The item each identifier currently shows, so a click finds its action and a refresh can update it in place.
     private var shown: [NSToolbarItem.Identifier: (section: MacToolbarSection, item: MacToolbarItem)] = [:]
 
     init(model: MacToolbarModel) {
@@ -77,7 +74,6 @@ final class MacWindowToolbar: NSObject, NSToolbarDelegate, UITextFieldDelegate {
 
     private func sync() {
         var next: [NSToolbarItem.Identifier: (MacToolbarSection, MacToolbarItem)] = [:]
-        // Starts the page's items at the sidebar's edge, past the traffic lights and sidebar.
         var identifiers: [NSToolbarItem.Identifier] = model.tracksSidebar ? [.primarySidebarTrackingSeparatorItemIdentifier] : []
         for section in MacToolbarSection.toolbar {
             if section == .trailing { identifiers.append(.flexibleSpace) }
@@ -91,7 +87,6 @@ final class MacWindowToolbar: NSObject, NSToolbarDelegate, UITextFieldDelegate {
         if toolbar.itemIdentifiers != identifiers {
             toolbar.itemIdentifiers = identifiers
         }
-        // Items that stayed keep their NSToolbarItem; bring their look and menus up to date.
         for toolbarItem in toolbar.items {
             if let entry = shown[toolbarItem.itemIdentifier] {
                 configure(toolbarItem, with: entry.item, in: entry.section)
@@ -152,7 +147,6 @@ final class MacWindowToolbar: NSObject, NSToolbarDelegate, UITextFieldDelegate {
         case .search(let prompt, let text):
             guard let capsule = searchCapsules[toolbarItem.itemIdentifier] else { return }
             capsule.configure(prompt: prompt, label: item.label, width: item.width)
-            // Leave the field alone while the reader types; follow the page when it clears or changes the search.
             if !capsule.field.isFirstResponder, capsule.field.text != text { capsule.field.text = text }
         }
     }
@@ -266,7 +260,6 @@ final class MacToolbarSearchCapsule: UIView {
             field.topAnchor.constraint(equalTo: capsule.topAnchor),
             field.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
         ])
-        // A click anywhere on the capsule starts typing, as on the search bar it stands in for.
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(focus)))
     }
 
@@ -276,7 +269,6 @@ final class MacToolbarSearchCapsule: UIView {
         capsule.frame.contains(point)
     }
 
-    /// Sets the prompt and the capsule's width in app points.
     func configure(prompt: String, label: String, width: CGFloat?) {
         field.attributedPlaceholder = NSAttributedString(string: prompt, attributes: [.foregroundColor: UIColor.secondaryLabel])
         field.accessibilityLabel = label
@@ -293,11 +285,8 @@ final class MacToolbarSearchCapsule: UIView {
     private static let catalystScale: CGFloat = 0.77
     /// The toolbar starts its first item this far short of the list's cards; nudging the capsule over lines their edges up.
     private static let toolbarInset: CGFloat = 8
-    /// The width in a narrow window, where the field shares the toolbar with New Post and the category.
     private static let defaultWidth: CGFloat = 280
-    /// As tall as the toolbar's buttons beside it.
     private static let height: CGFloat = 45
-    /// The search bar's magnifier slot on iPhone and iPad.
     private static let iconSlot: CGFloat = 44
 }
 #endif

@@ -74,7 +74,7 @@ struct AccountView: View {
                     // Only the website inside the app shares its cookies with the app, so the check is finished there.
                     if account.failure?.kind == .verificationRequired {
                         Button { showsVerification = true } label: { SeekRowLabel(title: "打开官网完成验证", symbol: .inkVerifySite) }
-                    } else if account.failure?.kind != .offline { // Offline, the website can't load either.
+                    } else if account.failure?.kind != .offline {
                         Button { Browser.open(NodeSeekRoute.home.url) } label: { SeekRowLabel(title: "打开官网", symbol: .inkWebsite, opensExternally: true) }
                     }
                 }
@@ -88,11 +88,9 @@ struct AccountView: View {
                         Button("登录", image: .inkSignIn) { showsSignIn = true }
                             .buttonStyle(.seekPill)
                     }
-                    // The symbol's frame carries a few points of air above its glyph; trim the top to match the button below.
                     .padding(.top, 8).padding(.bottom, 12)
                 }
             }
-            // Signed in, but the latest check failed: the page still shows what was read before.
             if account.hasLoaded, let error = account.error {
                 Section {
                     Text(error).font(.subheadline).foregroundStyle(.secondary)
@@ -130,7 +128,6 @@ extension AccountView {
     }
 }
 
-/// The app's name, what it is, and its version, laid out like the other rows.
 private struct AccountAboutRow: View {
     let version: String
 

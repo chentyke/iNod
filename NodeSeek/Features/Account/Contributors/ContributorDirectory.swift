@@ -2,9 +2,6 @@ import Foundation
 import NodeSeekCore
 import Observation
 
-/// Who gets the iNod contributor label. The list ships in the app as `contributors.json`;
-/// once per launch the same file is read from the repository's main branch, so a newly credited
-/// person shows up without waiting for a release. When that read fails the shipped list stays.
 @MainActor @Observable
 final class ContributorDirectory {
     static let shared = ContributorDirectory()
@@ -25,7 +22,6 @@ final class ContributorDirectory {
         list.contains(name: name)
     }
 
-    /// Reads the repository's list once per launch, or again when `force` is set (pull to refresh).
     func refresh(force: Bool = false) async {
         guard force || !checked else { return }
         checked = true

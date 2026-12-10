@@ -1,14 +1,11 @@
 import Foundation
 
-// The words the report uses, shared by the screen and the shared text so they always agree.
 
 public enum QualityFormat {
-    /// 486 Mbps, 52.7 Mbps, 4.82 Mbps.
     public static func mbps(_ value: Double) -> String {
         let digits = value >= 100 ? 0 : value >= 10 ? 1 : 2
         return value.formatted(.number.precision(.fractionLength(digits)))
     }
-    /// 31 ms, 2.1 ms.
     public static func ms(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(value >= 10 ? 0 : 1)))
     }
@@ -182,7 +179,6 @@ public extension IPUsageTag {
 public extension IPUsage {
     /// "机房、VPN", or "未标记" when the source matched none of the types it reported on.
     var tagsTitle: String { tags.isEmpty ? "未标记" : tags.map(\.title).joined(separator: "、") }
-    /// "分值 12（IPQuery 自定 0–100）" style detail, without the source name.
     var scoreTitle: String? { score.map { "分值 \($0)" } }
 }
 

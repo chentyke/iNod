@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Observe taps at the window so native navigation controls and the margins around the composer count too.
 struct ReplyOutsideTap: UIViewRepresentable {
     let cornerRadius: CGFloat
     let onTap: () -> Void

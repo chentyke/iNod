@@ -17,13 +17,11 @@ struct PageRefreshControllerTests {
         await controller.refresh()
         #expect(events == ["feed"])
 
-        // Even if the pushed page appears before the root page disappears, the pushed page wins.
         controller.activate(id: threadID) { events.append("thread") }
         controller.deactivate(id: feedID)
         await controller.refresh()
         #expect(events == ["feed", "thread"])
 
-        // Popping back restores the root page regardless of appear/disappear order.
         controller.activate(id: feedID) { events.append("feed-returned") }
         controller.deactivate(id: threadID)
         await controller.refresh()
@@ -43,7 +41,6 @@ struct PageRefreshControllerTests {
         controller.activate(id: secondID) { seen.append("second") }
         controller.update(id: firstID) { seen.append("first-2") }
 
-        // Updating `firstID` must not steal focus from `secondID`.
         await controller.refresh()
         #expect(seen == ["second"])
 

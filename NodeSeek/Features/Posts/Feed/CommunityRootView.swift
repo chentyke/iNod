@@ -3,7 +3,6 @@ import NodeSeekCore
 import SwiftUI
 import UIKit
 
-/// The community feed and its reader share the same selection across display sizes.
 struct CommunityRootView: View {
     @Environment(AccountSession.self) private var account
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -19,7 +18,6 @@ struct CommunityRootView: View {
 
     private var usesTabletLayout: Bool {
         #if targetEnvironment(macCatalyst)
-        // Like Mail: list and reader side by side, so opening a post never covers the list.
         true
         #else
         UIDevice.current.userInterfaceIdiom == .pad
@@ -78,7 +76,6 @@ struct CommunityRootView: View {
                     compactLayout
                 }
             }
-            // Keep the native split view mounted on both displays so its navigation survives folding.
             .onHingeChange(isEnabled: !hasHinge) { _, context in
                 if context.hinge != nil { hasHinge = true }
             }
@@ -94,7 +91,6 @@ struct CommunityRootView: View {
                 .safeAreaPadding(.top, sharedTabRow?.topInset ?? 0)
                 .ignoresSafeArea(.container, edges: sharedTabRow == nil ? [] : .top)
                 .frame(width: feedWidth)
-                // Keep the list above the reader background near the iPad tab bar.
                 .zIndex(sharedTabRow == nil ? 0 : 1)
 
             Rectangle()

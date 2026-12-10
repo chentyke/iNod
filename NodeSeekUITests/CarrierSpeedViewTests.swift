@@ -1,12 +1,11 @@
 import XCTest
 
-/// The carrier speed page, driven by sample data so it runs offline.
 @MainActor
 final class CarrierSpeedViewTests: XCTestCase {
-    private func open(_ tool: String, sample: String = "complete", pace: String = "0.05") -> XCUIApplication {
+    private func open(_ tool: String, sample: String = "complete", delayScale: String = "0.05") -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-offline", "-qualitySample", sample, "-qualityPace", pace]
+        app.launchArguments = ["--ui-test-offline", "-qualitySample", sample, "-qualityDelayScale", delayScale]
         app.launch()
         let account = ForumFixture.tab("我的", in: app)
         XCTAssertTrue(account.waitForExistence(timeout: 10))
@@ -21,8 +20,8 @@ final class CarrierSpeedViewTests: XCTestCase {
         return app
     }
 
-    private func openCarrierSpeed(sample: String = "complete", pace: String = "0.05") -> XCUIApplication {
-        let app = open("网络检测", sample: sample, pace: pace)
+    private func openCarrierSpeed(sample: String = "complete", delayScale: String = "0.05") -> XCUIApplication {
+        let app = open("网络检测", sample: sample, delayScale: delayScale)
         let entry = app.buttons["quality.carrierSpeed"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         entry.tap()
@@ -32,7 +31,6 @@ final class CarrierSpeedViewTests: XCTestCase {
 
     func testCarrierSpeedRunsToAResult() {
         let app = openCarrierSpeed()
-        // Carriers without a verified node are named in the footer rather than shown as dead rows.
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '电信和移动节点验证后加入'")).firstMatch.exists)
         app.buttons["carrierSpeed.start"].tap()
 
@@ -52,7 +50,7 @@ final class CarrierSpeedViewTests: XCTestCase {
     }
 
     func testLeavingCarrierSpeedStopsTheRun() {
-        let app = openCarrierSpeed(pace: "0.9")
+        let app = openCarrierSpeed(delayScale: "0.9")
         app.buttons["carrierSpeed.start"].tap()
         XCTAssertTrue(app.buttons["carrierSpeed.cancel"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()

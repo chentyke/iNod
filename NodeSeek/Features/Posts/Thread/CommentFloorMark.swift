@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The floor number, followed by a pinned or hot badge when the reply has one.
 struct CommentFloorMark: View {
     let floor: Int
     let isPinned: Bool
@@ -27,7 +26,6 @@ struct CommentFloorMark: View {
     }
 }
 
-/// A small tinted tag, such as 楼主 or 置顶.
 struct CommentBadge: View {
     let title: String
     var symbol: ImageResource?

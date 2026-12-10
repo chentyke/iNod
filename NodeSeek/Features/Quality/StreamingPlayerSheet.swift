@@ -2,14 +2,12 @@ import NodeSeekCore
 import SwiftUI
 import WebKit
 
-/// Plays one sample, muted, in its platform's visible official player and reports what the player did.
 struct StreamingPlayerSheet: View {
     @State private var check: any StreamingPlaybackChecking
     @State private var startedAt = Date.now
     let report: (QualityResult<StreamingPlaybackOutcome>) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    /// Long enough for a slow player to load and buffer, short enough that a stuck one does not hang the row.
     private static let timeout: Duration = .seconds(30)
 
     init(check: any StreamingPlaybackChecking, report: @escaping (QualityResult<StreamingPlaybackOutcome>) -> Void) {
@@ -46,8 +44,7 @@ struct StreamingPlayerSheet: View {
             }
         }
         .task {
-            // Nothing past the deadline counts; a player that has not proved playback by then timed out.
-            try? await Task.sleep(for: check.isSample ? .milliseconds(Int(1200 * samplePace)) : Self.timeout)
+            try? await Task.sleep(for: check.isSample ? .milliseconds(Int(1200 * QualityServices.delayScale)) : Self.timeout)
             guard !Task.isCancelled else { return }
             receive(check.isSample ? .sampleFinished : .timeout)
         }
@@ -58,7 +55,6 @@ struct StreamingPlayerSheet: View {
 
     @ViewBuilder private var player: some View {
         if check.isSample {
-            // Offline runs never load a real player.
             ZStack {
                 Color.black
                 VStack(spacing: 8) {
@@ -85,11 +81,6 @@ struct StreamingPlayerSheet: View {
         return lines.joined(separator: "\n")
     }
 
-    private var samplePace: Double {
-        let pace = UserDefaults.standard.double(forKey: "qualityPace")
-        return pace > 0 ? pace : 1
-    }
-
     private func receive(_ event: StreamingPlaybackEvent) {
         guard !check.result.status.isFinished else { return }
         check.receive(event)
@@ -97,9 +88,7 @@ struct StreamingPlayerSheet: View {
     }
 }
 
-// MARK: - Official player
 
-/// A web view that hosts only the official player page and forwards its events after checking where they came from.
 private struct OfficialPlayerView: UIViewRepresentable {
     let platform: StreamingPlatform
     let videoID: String
@@ -142,7 +131,6 @@ private struct OfficialPlayerView: UIViewRepresentable {
         view.stopLoading()
     }
 
-    /// The page is built only from a checked ID, so nothing from outside lands in the script.
     private var page: String? {
         switch platform {
         case .youTube where YouTubeRegionCheck.isValidVideoID(videoID): Self.youTubePage(videoID)
@@ -203,7 +191,6 @@ private struct OfficialPlayerView: UIViewRepresentable {
         init(receive: @escaping (StreamingPlaybackEvent) -> Void) { self.receive = receive }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            // Messages count only from the host page itself, never from a frame inside it.
             guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == host,
                   let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
             let value = body["value"]
@@ -219,9 +206,7 @@ private struct OfficialPlayerView: UIViewRepresentable {
             if let event { receive(event) }
         }
 
-        /// The host page stays put; links out of the player (such as "watch on YouTube") open in the browser.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
-            // The player's own frames load freely; the host page only ever shows the page built here.
             guard action.targetFrame?.isMainFrame ?? true else { return .allow }
             guard let url = action.request.url else { return .cancel }
             if url.host() == host || url.scheme == "about" { return .allow }

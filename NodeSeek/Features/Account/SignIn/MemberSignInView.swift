@@ -41,7 +41,6 @@ struct MemberSignInView: View {
                 Text("登录后可以查看回复、提及和私信。").font(.subheadline).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
-            // The title's line box carries about 5 points of air above its glyphs; the description's barely any.
             .padding(.top, Self.promptGap - 5)
             .padding(.bottom, Self.promptGap)
             Button("登录") { showsSignIn = true }.buttonStyle(.seekPill(fullWidth: false))

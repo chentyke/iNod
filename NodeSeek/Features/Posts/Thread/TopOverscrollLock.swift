@@ -10,7 +10,6 @@ struct TopOverscrollLock: UIViewRepresentable {
     func updateUIView(_ view: LockView, context: Context) { }
 
     final class LockView: UIView {
-        /// How far the finger travels past the top before the post closes.
         private static let closingPull: CGFloat = 50
         private var observation: NSKeyValueObservation?
         private weak var scrollView: UIScrollView?
@@ -53,7 +52,6 @@ struct TopOverscrollLock: UIViewRepresentable {
             if finger - start > Self.closingPull { navigation.popViewController(animated: true) }
         }
 
-        /// The pushed screen this view sits in, when it was pushed with a zoom transition.
         private var zoomedScreen: UIViewController? {
             var responder: UIResponder? = self
             while let next = responder, !(next is UIViewController) { responder = next.next }

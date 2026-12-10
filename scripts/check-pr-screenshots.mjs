@@ -1,4 +1,3 @@
-// Usage: PR_BODY=... node scripts/check-pr-screenshots.mjs <base-ref> [head-ref]
 import { execFileSync } from "node:child_process";
 
 const [base, head = "HEAD"] = process.argv.slice(2);
@@ -7,7 +6,6 @@ if (!base) {
     process.exit(2);
 }
 
-// Use distinct line markers so that +++ and --- file headers never count as code.
 const diff = execFileSync("git", [
     "diff", "--find-renames", "-U0", "--no-color", "--output-indicator-new=>",
     "--output-indicator-old=<", `${base}...${head}`, "--", "*.swift",

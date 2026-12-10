@@ -22,7 +22,6 @@ public final class SiteDataStore {
     #endif
     private let loadAuthentication: @MainActor () async throws -> AuthenticationSnapshot
     private var cache = ResponseCache<SiteRequestKey>()
-    /// Feed and thread pages from earlier launches, shown while fresh ones load.
     private let disk: PersistentResponseStore?
     private let defaults: UserDefaults
     private static let persistedKinds: Set<String> = ["feed", "thread"]
@@ -93,19 +92,16 @@ public final class SiteDataStore {
             if let value = try cache.decodedValue(type, for: key, allowingStale: allowingStale) { return value }
         } catch { return nil }
         guard allowingStale, let disk, Self.persistedKinds.contains(key.kind) else { return nil }
-        // Before the site confirms who is signed in, trust the account the saved pages belong to.
         let owner = snapshot == nil ? persistedAccount : key.userID
         guard let data = disk.data(kind: key.kind, path: key.path, owner: owner) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
 
-    /// The account saved pages belong to; 0 is stored for a guest.
     private var persistedAccount: Int? {
         let id = defaults.integer(forKey: Self.accountDefaultsKey)
         return id == 0 ? nil : id
     }
 
-    /// Saved pages belong to one account; a different account starts with none.
     private func persistAccount(_ userID: Int?) {
         guard let disk else { return }
         let stored = defaults.object(forKey: Self.accountDefaultsKey) as? Int
@@ -119,8 +115,6 @@ public final class SiteDataStore {
     }
 
     private func authenticationForRead() async throws -> AuthenticationSnapshot {
-        // The app checks authentication on activation and in the foreground.
-        // Opening a page can use the established session without another home-page request.
         if let snapshot, reader.authentication?.user?.id == snapshot.user?.id { return snapshot }
         return try await bootstrap()
     }

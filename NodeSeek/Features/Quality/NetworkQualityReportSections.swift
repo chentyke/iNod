@@ -1,12 +1,9 @@
 import NodeSeekCore
 import SwiftUI
 
-/// The report body. Before a run each row shows a dash; during a run each row shows its step's state and fills in
-/// with its result in place.
 struct NetworkQualityReportSections: View {
     let report: NetworkQualityReport?
     let steps: [NetworkQualityStep]
-    /// nil while a run is under way.
     let retry: ((NetworkQualityStep) -> Void)?
 
     private func status(_ step: NetworkQualityStep) -> QualityStatus { report?.status(of: step) ?? .pending }
@@ -26,16 +23,13 @@ struct NetworkQualityReportSections: View {
         .environment(\.qualityIdle, report == nil)
     }
 
-    // MARK: Speed
 
     private var speedSection: some View {
         let speed = report?.speed.value, state = status(.speed)
         return Section("速度") {
             if speed == nil {
-                // One line until the result arrives, rather than four rows all saying the same thing.
                 QualityRow("延迟、抖动和测试节点", status: state, value: "")
             }
-            // The header shows both directions; a direction that did not finish says why here.
             if let speed {
                 let issue = speed.issues.first ?? QualityIssue(.other)
                 if speed.downloadMbps == nil { QualityRow("下载", status: .failed(issue), value: "") }
@@ -47,7 +41,6 @@ struct NetworkQualityReportSections: View {
                 QualityRow("测试节点", status: .measured, value: "\(speed.server.provider) \(speed.server.location)")
                 QualityRow("测速数据量", status: .measured, value: QualityFormat.bytes(speed.bytesTransferred))
             }
-            // A separate test on its own page; hidden while the main check is using the line.
             if retry != nil {
                 NavigationLink { CarrierSpeedView() } label: { Text("按运营商测速").foregroundStyle(Color.seekInk) }
                     .accessibilityIdentifier("quality.carrierSpeed")
@@ -56,7 +49,6 @@ struct NetworkQualityReportSections: View {
         .retryMenu(.speed, retryable: retryable.contains(.speed), retry: retry)
     }
 
-    // MARK: Addresses
 
     private var addressSection: some View {
         Section("公网地址") {
@@ -71,7 +63,6 @@ struct NetworkQualityReportSections: View {
         }
     }
 
-    // MARK: IP type and routing
 
     private var ipDetailsSection: some View {
         let profiles = report?.ipDetails.value
@@ -97,7 +88,6 @@ struct NetworkQualityReportSections: View {
         return note + "。"
     }
 
-    // MARK: Routes
 
     private var routeSection: some View {
         Section {
@@ -122,7 +112,6 @@ struct NetworkQualityReportSections: View {
         .retryMenu(.routes, retryable: retryable.contains(.routes), retry: retry)
     }
 
-    // MARK: NAT and mail port
 
     private var connectionSection: some View {
         Section {
@@ -145,7 +134,6 @@ struct NetworkQualityReportSections: View {
         }
     }
 
-    // MARK: Reputation
 
     private var reputationSection: some View {
         let records = report?.reputation.value
@@ -167,7 +155,6 @@ struct NetworkQualityReportSections: View {
     }
 
     private func reputationNote(_ records: [ReputationRecord]) -> String {
-        // Clean and low risk read as agreement; a source flagging medium or high risk against the rest does not.
         let flagged = Set(records.filter { $0.issue == nil && $0.verdict != .unknown }.map { $0.verdict == .medium || $0.verdict == .high || $0.verdict == .listed })
         var note = "结果来自各数据源的原始结论"
         if flagged.count > 1 { note += "，各家结论不同，可以对照来源判断" }
@@ -175,7 +162,6 @@ struct NetworkQualityReportSections: View {
         return note + "。"
     }
 
-    // MARK: Services
 
     private var serviceSection: some View {
         let probes = report?.services.value
@@ -205,7 +191,6 @@ struct NetworkQualityReportSections: View {
         .retryMenu(.services, retryable: retryable.contains(.services), retry: retry)
     }
 
-    // MARK: Method
 
     private func methodSection(_ report: NetworkQualityReport) -> some View {
         Section {} footer: {
@@ -230,7 +215,6 @@ struct NetworkQualityReportSections: View {
     }
 }
 
-// MARK: - Rows
 
 private struct EgressRow: View {
     let egress: IPEgress
@@ -245,7 +229,6 @@ private struct EgressRow: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            // Long IPv6 addresses break only between groups. Copying goes through the menu, which gives the plain address.
             Text(egress.address.replacingOccurrences(of: ":", with: ":\u{200B}"))
                 .font(.body.monospaced()).foregroundStyle(Color.seekInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -267,7 +250,6 @@ private struct EgressRow: View {
     }
 }
 
-/// How the source classifies one address: matched types, then its score.
 private struct IPUsageRow: View {
     let profile: IPProfile
 
@@ -278,7 +260,6 @@ private struct IPUsageRow: View {
                    status: lookup.result.status) {
             if let usage {
                 HStack(spacing: 6) {
-                    // Only anonymising types get a hint of colour; datacenter and cellular are plain facts.
                     if usage.tags.contains(where: { [.vpn, .proxy, .tor].contains($0) }) { QualityDot(tint: .orange) }
                     Text(usage.tagsTitle).foregroundStyle(.secondary)
                 }
@@ -287,7 +268,6 @@ private struct IPUsageRow: View {
     }
 }
 
-/// The announced prefix and origin network covering one address.
 private struct BGPRouteRow: View {
     let profile: IPProfile
 
@@ -331,15 +311,12 @@ private struct RouteRow: View {
     }
 }
 
-// MARK: - Plumbing
 
 extension EnvironmentValues {
-    /// True before the first run, when rows show a dash instead of a waiting state.
     @Entry var qualityIdle = false
 }
 
 private extension View {
-    /// A long-press "retry" on rows whose step failed or was cancelled.
     @ViewBuilder func retryMenu(_ step: NetworkQualityStep, retryable: Bool, retry: ((NetworkQualityStep) -> Void)?) -> some View {
         if let retry, retryable {
             contextMenu { Button("重试\(step.title)", image: .inkRetryStep) { retry(step) } }

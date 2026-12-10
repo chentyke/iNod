@@ -31,7 +31,6 @@ public struct ThreadPages: Sendable {
         for index in detail.comments.indices {
             guard let copy = incoming.removeValue(forKey: detail.comments[index].id),
                   copy.replyPriority > detail.comments[index].replyPriority else { continue }
-            // Keep reactions made while the other page was loading.
             detail.comments[index].pined = copy.pined
             detail.comments[index].hot = copy.hot
         }

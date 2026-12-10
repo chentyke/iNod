@@ -18,7 +18,6 @@ struct FeedTabBarTransition: UIViewControllerRepresentable {
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            // Restore the bar if the transition left it hidden when the feed returned.
             guard let navigation = navigationController,
                   let root = navigation.viewControllers.first,
                   navigation.topViewController === root,
@@ -44,7 +43,6 @@ struct FeedTabBarTransition: UIViewControllerRepresentable {
 
             let animatesBar = animated && !UIAccessibility.isReduceMotionEnabled
             if !hidesBar && transition.isInteractive {
-                // Reveal the tab bar as the card shrinks away after the gesture commits.
                 transition.notifyWhenInteractionChanges { [weak tabs] context in
                     guard !context.isCancelled, let tabs, tabs.isTabBarHidden else { return }
                     tabs.setTabBarHidden(false, animated: animatesBar)

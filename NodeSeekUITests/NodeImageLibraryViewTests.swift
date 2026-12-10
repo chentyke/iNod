@@ -18,7 +18,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         #else
         let app = try launchImageLibrary(userID: 9_910_001, connected: false)
 
-        // 1. Disconnected state, readable column, and key rotation cancellation
         let connectCard = ForumFixture.element("nodeimage-connect-card", in: app)
         XCTAssertTrue(connectCard.waitForExistence(timeout: 5))
         let connectButton = ForumFixture.element("nodeimage-connect-button", in: app)
@@ -35,7 +34,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         rotationAlert.buttons["取消"].tap()
         XCTAssertTrue(connectButton.wait(for: \.isHittable, toEqual: true, timeout: 5))
 
-        // 2. Connect to NodeImage and load uploaded images
         connectButton.tap()
         XCTAssertTrue(ForumFixture.element("nodeimage-upload-card", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["bench-latency-chart.png"].waitForExistence(timeout: 5))
@@ -43,7 +41,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["PNG"].exists)
         assertReadableColumn(elementID: "nodeimage-upload-card", in: app)
 
-        // 3. Upload options sheet updates live summary on the upload card
         let optionsButton = ForumFixture.element("nodeimage-options-button", in: app)
         XCTAssertTrue(optionsButton.isHittable)
         optionsButton.tap()
@@ -58,7 +55,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertTrue(summary.label.contains("Markdown"))
 
-        // 4. Full-screen multi-image gallery preview
         let firstPreview = ForumFixture.element("nodeimage-preview-img_104", in: app)
         XCTAssertTrue(firstPreview.wait(for: \.isHittable, toEqual: true, timeout: 5))
         firstPreview.tap()
@@ -69,7 +65,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         app.buttons["完成"].firstMatch.tap()
         XCTAssertTrue(ForumFixture.title("图片上传与管理", in: app).waitForExistence(timeout: 5))
 
-        // 5. Grid / List layout toggle
         let layoutToggle = ForumFixture.element("nodeimage-layout-toggle", in: app)
         XCTAssertTrue(layoutToggle.isHittable)
         layoutToggle.tap()
@@ -77,7 +72,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         layoutToggle.tap()
         XCTAssertTrue(ForumFixture.element("nodeimage-preview-img_104", in: app).waitForExistence(timeout: 5))
 
-        // 6. Batch selection & deletion via floating bottom bar
         let selectToggle = ForumFixture.element("nodeimage-select-toggle", in: app)
         XCTAssertTrue(selectToggle.isHittable)
         selectToggle.tap()
@@ -98,7 +92,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 张"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["bench-latency-chart.png"].exists)
 
-        // 7. Key management sheet: masked key display, hex validation, and local key removal
         let keyButton = ForumFixture.element("nodeimage-key-button", in: app)
         XCTAssertTrue(keyButton.wait(for: \.isHittable, toEqual: true, timeout: 5))
         keyButton.tap()
@@ -149,8 +142,6 @@ final class NodeImageLibraryViewTests: XCTestCase {
         add(shot)
         #endif
     }
-
-    // MARK: - Helpers
 
     private func assertReadableColumn(elementID: String, in app: XCUIApplication, line: UInt = #line) {
         let list = app.collectionViews.containing(.any, identifier: elementID).firstMatch

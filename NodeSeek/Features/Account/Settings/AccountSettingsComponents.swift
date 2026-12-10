@@ -5,7 +5,6 @@ import SwiftUI
 enum AccountSettingsMetrics {
     static let cardPadding: CGFloat = 20
     static let compactCardPadding: CGFloat = 16
-    /// Trims font line-height air above the first text line and below the last text line so visual top and bottom gaps match.
     static let topGlyphTrim: CGFloat = 3
     static let bottomGlyphTrim: CGFloat = 3
 
@@ -116,8 +115,6 @@ struct SettingsRowContent: View {
     }
 }
 
-/// A capsule action button whose busy spinner renders inside the fixed capsule bounds,
-/// keeping surrounding card and list heights constant during async transitions.
 struct SettingsActionPill: View {
     let title: String
     var symbol: ImageResource?

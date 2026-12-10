@@ -1,12 +1,11 @@
 import XCTest
 
-/// The return route page, driven by sample data so it runs offline and never publishes a real address.
 @MainActor
 final class ReturnRouteViewTests: XCTestCase {
-    private func open(_ tool: String, sample: String = "complete", pace: String = "0.05") -> XCUIApplication {
+    private func open(_ tool: String, sample: String = "complete", delayScale: String = "0.05") -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-offline", "-qualitySample", sample, "-qualityPace", pace]
+        app.launchArguments = ["--ui-test-offline", "-qualitySample", sample, "-qualityDelayScale", delayScale]
         app.launch()
         let account = ForumFixture.tab("我的", in: app)
         XCTAssertTrue(account.waitForExistence(timeout: 10))
@@ -21,9 +20,8 @@ final class ReturnRouteViewTests: XCTestCase {
         return app
     }
 
-    /// Opens the return route test from the network check without running the check first.
-    private func openReturnRoute(pace: String = "0.05") -> XCUIApplication {
-        let app = open("网络检测", pace: pace)
+    private func openReturnRoute(delayScale: String = "0.05") -> XCUIApplication {
+        let app = open("网络检测", delayScale: delayScale)
         let entry = app.staticTexts["回程线路"]
         for _ in 0..<6 where !entry.isHittable { app.swipeUp() }
         entry.tap()
@@ -46,7 +44,6 @@ final class ReturnRouteViewTests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 11) + "203.0.113.80")
         XCTAssertFalse(app.staticTexts["returnRoute.problem"].exists)
         start.tap()
-        // Starting only asks; the address goes out after the reader agrees to publish it.
         let publish = app.buttons["公开并开始测试"]
         XCTAssertTrue(publish.waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["三网回程"].exists)
@@ -67,7 +64,7 @@ final class ReturnRouteViewTests: XCTestCase {
     }
 
     func testReturnRouteCancels() {
-        let app = openReturnRoute(pace: "3")
+        let app = openReturnRoute(delayScale: "3")
         let field = app.descendants(matching: .any).matching(identifier: "returnRoute.target").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()

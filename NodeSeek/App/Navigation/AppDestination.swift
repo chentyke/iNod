@@ -1,6 +1,5 @@
 import NodeSeekCore
 
-/// Destinations registered in the forum navigation stack.
 enum AppDestination: Hashable {
     case post(PostSummary, page: Int, floor: Int?)
     case memberSearch

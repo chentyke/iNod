@@ -1,7 +1,6 @@
 import NodeSeekCore
 import SwiftUI
 
-/// A row that opens a section of the website's settings in the reader's browser.
 struct OfficialSettingsLink: View {
     let title: String
     var symbol: ImageResource = .inkWebsite

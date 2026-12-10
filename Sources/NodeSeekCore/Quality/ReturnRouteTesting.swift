@@ -95,13 +95,13 @@ public protocol ReturnRouteTesting: Sendable {
 /// Answers after a short wait with documentation addresses: telecom reaches the target, unicom reaches it past
 /// two silent hops, mobile has no probe.
 public struct SampleReturnRouteTester: ReturnRouteTesting {
-    /// Seconds to wait is `2 * pace`; UI tests shorten it.
-    public var pace: Double
-    public init(pace: Double = 1) { self.pace = pace }
+    /// Seconds to wait is `2 * delayScale`; UI tests shorten it.
+    public var delayScale: Double
+    public init(delayScale: Double = 1) { self.delayScale = delayScale }
 
     public func trace(to target: ReturnRouteTarget) async -> [ReturnRoute] {
         let startedAt = Date.now
-        let finished = (try? await Task.sleep(for: .milliseconds(Int(2_000 * pace)))) != nil
+        let finished = (try? await Task.sleep(for: .milliseconds(Int(2_000 * delayScale)))) != nil
         return Self.routes(to: target, at: startedAt, cancelled: !finished)
     }
 

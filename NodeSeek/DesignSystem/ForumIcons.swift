@@ -63,7 +63,6 @@ extension RulingRecord.ActionItem {
     }
 }
 
-/// Use the same localized labels and system empty-state layout with a catalog image.
 extension ContentUnavailableView where Label == SwiftUI.Label<Text, Image>, Description == Text?, Actions == EmptyView {
     init(_ title: LocalizedStringKey, image: ImageResource, description: Text? = nil) {
         self.init { SwiftUI.Label(title, image: image) } description: { description } actions: { EmptyView() }

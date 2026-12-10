@@ -60,7 +60,6 @@ public protocol CarrierSpeedTesting: Sendable {
     func run(_ node: CarrierSpeedNode) -> AsyncStream<CarrierSpeedReport>
 }
 
-// MARK: - Samples
 
 public extension CarrierSpeedNode {
     /// Matches the public Taiyuan Unicom node without naming its address.
@@ -91,20 +90,19 @@ public extension CarrierSpeedReport {
 /// Plays a sample carrier test back with the live progress a real run would show.
 public struct SampleCarrierSpeedTester: CarrierSpeedTesting {
     public var scenario: QualitySampleScenario
-    /// Seconds per step; UI tests shorten it.
-    public var pace: Double
-    public init(scenario: QualitySampleScenario = .complete, pace: Double = 1) { self.scenario = scenario; self.pace = pace }
+    public var delayScale: Double
+    public init(scenario: QualitySampleScenario = .complete, delayScale: Double = 1) { self.scenario = scenario; self.delayScale = delayScale }
 
     public var nodes: [CarrierSpeedNode] { [.sample] }
 
     public func run(_ node: CarrierSpeedNode) -> AsyncStream<CarrierSpeedReport> {
         let final = CarrierSpeedReport.sample(scenario, node: node, at: .now)
-        let pace = pace
+        let delayScale = delayScale
         return AsyncStream { continuation in
             let task = Task {
                 var report = CarrierSpeedReport(node: node, startedAt: .now, network: final.network)
                 continuation.yield(report)
-                func wait(_ seconds: Double) async throws { try await Task.sleep(for: .milliseconds(Int(seconds * pace * 1000))) }
+                func wait(_ seconds: Double) async throws { try await Task.sleep(for: .milliseconds(Int(seconds * delayScale * 1000))) }
                 do {
                     guard let measured = final.speed.value else {
                         report.speed = .running(.init(stage: .latency)); continuation.yield(report); try await wait(0.6)

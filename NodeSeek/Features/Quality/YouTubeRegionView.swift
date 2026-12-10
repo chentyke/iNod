@@ -3,7 +3,6 @@ import NodeSeekCore
 import Security
 import SwiftUI
 
-/// Asks the YouTube Data API which rule one video publishes for one country.
 struct YouTubeRegionView: View {
     let checker: any StreamingChecking
     @State private var videoID: String
@@ -115,7 +114,6 @@ struct YouTubeRegionView: View {
 
     private func check() {
         let key = apiKey, id = videoID, code = country.uppercased()
-        // The answer appears below the form; the keyboard would cover it.
         editing = nil
         do {
             try YouTubeAPIKeyStore.save(key)
@@ -129,7 +127,6 @@ struct YouTubeRegionView: View {
     }
 }
 
-/// The reader's YouTube Data API key. Kept in the Keychain on this device only; offline UI tests keep it in memory.
 enum YouTubeAPIKeyStore {
     private static let service = "NodeSeek.Quality.YouTubeAPIKey"
     @MainActor private static var memory: String?
@@ -151,7 +148,6 @@ enum YouTubeAPIKeyStore {
         return key
     }
 
-    /// An empty key removes the saved one.
     @MainActor static func save(_ key: String) throws {
         if inMemory { memory = key.isEmpty ? nil : key; return }
         if key.isEmpty {

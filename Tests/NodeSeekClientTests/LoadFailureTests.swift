@@ -23,7 +23,6 @@ struct LoadFailureTests {
     func unreachable(code: URLError.Code) {
         let failure = LoadFailure(URLError(code))
         #expect(failure.kind == .unreachable)
-        // The account page's existing wording.
         #expect(failure.message == "无法连接 NodeSeek，请检查网络后重试。")
     }
 
@@ -66,11 +65,22 @@ struct LoadFailureTests {
         #expect(LoadFailure(error).kind == .unreachable)
     }
 
-    @Test func scriptMessagesBecomeURLErrors() {
-        #expect(ScriptNetworkError.urlError(for: ScriptNetworkError.timedOut)?.code == .timedOut)
-        #expect(ScriptNetworkError.urlError(for: ScriptNetworkError.offline)?.code == .notConnectedToInternet)
-        #expect(ScriptNetworkError.urlError(for: ScriptNetworkError.unreachable)?.code == .cannotConnectToHost)
-        #expect(ScriptNetworkError.urlError(for: "没有找到帖子内容") == nil)
+    @MainActor @Test(arguments: [URLError.Code.timedOut, .notConnectedToInternet, .cannotConnectToHost])
+    func scriptNetworkErrors(code: URLError.Code) {
+        let reader = SiteReader()
+        #expect(throws: URLError(code)) {
+            try reader.checkedScriptData(#"{"__networkError":\#(code.rawValue)}"#)
+        }
+    }
+
+    @MainActor @Test func englishSiteMessageIsKept() {
+        do {
+            _ = try SiteReader().checkedScriptData(#"{"__error":"Your post is too long."}"#)
+            Issue.record("Expected the website to reject the post.")
+        } catch {
+            #expect(LoadFailure(error).message == "Your post is too long.")
+        }
+        #expect(LoadFailure(SiteError.message("  ")).message == "出了点问题，请稍后重试。")
     }
 
     @Test func siteWordsAreKept() {
@@ -85,7 +95,8 @@ struct LoadFailureTests {
             LoadFailure(NSError(domain: "WebKitErrorDomain", code: 102)).message,
             LoadFailure(URLError(.cancelled)).message,
             LoadFailure(CocoaError(.fileReadUnknown)).message,
-            LoadFailure(SiteError.message("undefined is not an object (evaluating 'a.b')")).message
+            LoadFailure(NSError(domain: WKError.errorDomain, code: WKError.javaScriptExceptionOccurred.rawValue,
+                                userInfo: [NSLocalizedDescriptionKey: "TypeError: undefined is not an object (evaluating '帖子.id')"])).message
         ]
         for message in messages {
             #expect(message == "出了点问题，请稍后重试。")

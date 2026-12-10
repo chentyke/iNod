@@ -76,8 +76,7 @@ public struct LoadFailure: Equatable, Sendable {
                 return forStatus(status, service: service) ?? LoadFailure(message: "\(service) 返回了错误（\(status)），请稍后重试。")
             case .message(let text):
                 if let code = statusCode(in: text), let failure = forStatus(code, service: service) { return failure }
-                // Messages the site or the app wrote are already readable; a script's own English error is not.
-                return text.contains(where: \.isHan) ? LoadFailure(message: text) : generic
+                return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? generic : LoadFailure(message: text)
             case .invalidResponse:
                 return LoadFailure(message: error.errorDescription ?? generic.advice)
             }
@@ -113,14 +112,12 @@ public struct LoadFailure: Equatable, Sendable {
         }
     }
 
-    /// The status code in the app's own "请求失败 (502)" style messages.
     private static func statusCode(in text: String) -> Int? {
         guard text.contains("请求失败") || text.contains("未返回可读取的数据"),
               let match = text.firstMatch(of: /\((\d{3})\)。?$/) else { return nil }
         return Int(match.1)
     }
 
-    /// Finds a URL loading error, including one WebKit or another error wraps.
     private static func connectionKind(of error: any Error, depth: Int = 0) -> Kind? {
         guard depth < 4 else { return nil }
         if let navigation = error as? WebPage.NavigationError,
@@ -155,9 +152,4 @@ public struct LoadFailure: Equatable, Sendable {
             nil
         }
     }
-}
-
-private extension Character {
-    /// A Chinese character, which marks text written for the reader rather than by a script engine.
-    var isHan: Bool { unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) } }
 }

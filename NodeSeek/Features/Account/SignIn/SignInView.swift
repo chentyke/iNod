@@ -24,7 +24,6 @@ struct SignInView: View {
                         SecureField("密码", text: $password).textContentType(.password)
                     }
                     Section("人机验证") {
-                        // The page centres the 65-point widget, so the row's padding stays even above and below it.
                         WebView(session.page).webViewContentBackground(.hidden).webViewBackForwardNavigationGestures(.disabled).frame(height: 72)
                             .overlay { if session.verification == "loading" { ProgressView("正在加载验证").font(.footnote) } }
                         if session.verification == "ready" { Label("验证完成", image: .inkVerified).foregroundStyle(Color.seekGreen) }

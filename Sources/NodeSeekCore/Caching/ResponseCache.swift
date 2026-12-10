@@ -48,7 +48,6 @@ public struct ResponseCache<Key: Hashable> {
     public mutating func insert(_ data: Data, decoded: (any Decodable)?, for key: Key, lifetime: TimeInterval, now: Date = .now) {
         remove(key)
         guard maximumCount > 0, data.count <= maximumBytes, lifetime > 0 else { return }
-        // Estimate the decoded value's cost using the encoded size and charge both to the cache.
         let decoded = data.count <= maximumBytes / 2 ? decoded : nil
         let bytes = decoded == nil ? data.count : data.count * 2
         access &+= 1

@@ -53,7 +53,6 @@ struct QualityNetworkPath: Sendable {
     }
 
     static func updates() -> AsyncStream<Self> {
-        // Keep short-lived changes so a switch followed by an immediate switch back still interrupts the run.
         AsyncStream { continuation in
             let monitor = NWPathMonitor()
             let queue = DispatchQueue(label: "iNod.QualityNetworkPath")

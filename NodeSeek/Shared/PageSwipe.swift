@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Recognizes a page swipe alongside the list or scroll view's own pan gesture.
 struct PageSwipe: UIGestureRecognizerRepresentable {
     enum Direction {
         case left, right
@@ -65,7 +64,6 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            // Leave horizontal Markdown scrolling and text editing to the control under the finger.
             var current = touch.view
             while let view = current, view !== gestureRecognizer.view {
                 if view is UITextField { return false }

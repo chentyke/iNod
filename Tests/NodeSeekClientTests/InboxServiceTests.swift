@@ -212,7 +212,6 @@ struct InboxServiceTests {
         let inbox = InboxService(website: site)
         inbox.reset(userID: 1, unreadCount: 1)
 
-        // Before any inbox tab has been visited, badge polling only updates the count.
         site.currentUnreadCount = 2
         await inbox.refreshUnread()
         #expect(inbox.unreadCount == 2)
@@ -224,7 +223,6 @@ struct InboxServiceTests {
         #expect(site.threadReads == 1)
         #expect(site.noticeReads == [.replies])
 
-        // A new unread item refreshes already-loaded threads and replies with `force: true`, leaving `.mentions` untouched.
         site.currentUnreadCount = 4
         await inbox.refreshUnread()
         #expect(inbox.unreadCount == 4)
@@ -233,7 +231,6 @@ struct InboxServiceTests {
         #expect(site.noticeReads == [.replies, .replies])
         #expect(site.lastNoticeForce == true)
 
-        // Same or lower unread counts do not re-fetch lists.
         await inbox.refreshUnread()
         site.currentUnreadCount = 3
         await inbox.refreshUnread()

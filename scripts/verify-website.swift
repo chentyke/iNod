@@ -10,6 +10,7 @@ import WebKit
         let page = WebPage(configuration: configuration)
         try await checkAccountHTML(in: page)
         try await checkPostAccess(in: page)
+        try await checkScriptErrors(in: page)
     }
 
     @MainActor private static func checkAccountHTML(in page: WebPage) async throws {
@@ -18,7 +19,7 @@ import WebKit
         }
         let script = #"""
         const fetch=async()=>({ok:true,json:async()=>({comments:[{post_id:1,floor_id:3,title:'example',text:'<p>hello <a href="https://example.com">link</a> &amp; test</p><p>next<br>line<img alt=":xhj003:"><script>throw new Error("must not run")</script></p>'}]})});
-        """# + AccountScripts.read
+        """# + SiteScripts.handlingErrors(in: AccountScripts.read)
         let result = try await page.callJavaScript(script, arguments: ["path":"/api/content/list-comments?uid=9&page=1","kind":"replies","page":1,"userID":9,"memberID":9]) as! String
         let object = try JSONSerialization.jsonObject(with: Data(result.utf8)) as! [String: Any]
         let items = object["items"] as! [[String: Any]]
@@ -26,6 +27,23 @@ import WebKit
         let origin = try await page.callJavaScript("return location.origin;") as! String
         precondition(origin == "https://www.nodeseek.com")
         print("HTML reply extraction passed in WebKit: entities, links, line breaks, image labels, and inert scripts. No network requests sent.")
+    }
+
+    @MainActor private static func checkScriptErrors(in page: WebPage) async throws {
+        let message = "Your post is too long."
+        let rejected = "const fetch = async () => ({ok: false, json: async () => ({message})});\n" + AccountScripts.read
+        let result = try await page.callJavaScript(SiteScripts.handlingErrors(in: rejected), arguments: [
+            "message": message, "kind": "profile", "path": "/api/account/getInfo/9"
+        ]) as! String
+        let failure = try JSONDecoder().decode([String: String].self, from: Data(result.utf8))
+        precondition(failure["__error"] == message)
+        let exception = SiteScripts.loadedDocument("throw new TypeError('帖子.id');")
+        do {
+            _ = try await page.callJavaScript(SiteScripts.handlingErrors(in: exception))
+            preconditionFailure("A script exception must not become a website message.")
+        } catch let error as WKError {
+            precondition(error.code == .javaScriptExceptionOccurred)
+        }
     }
 
     @MainActor private static func checkPostAccess(in page: WebPage) async throws {
@@ -54,7 +72,7 @@ import WebKit
                 headers: new Headers(challenge ? {'cf-mitigated': 'challenge'} : {})
             });
             """#
-            let script = mockFetch + SiteScripts.document(extraction, checkingPostAccess: checkingPostAccess)
+            let script = mockFetch + SiteScripts.handlingErrors(in: SiteScripts.document(extraction, checkingPostAccess: checkingPostAccess))
             let result = try await page.callJavaScript(script, arguments: [
                 "path": url.absoluteString, "html": html, "status": status, "challenge": challenge
             ])
@@ -96,7 +114,7 @@ import WebKit
         let markdown = "## 引用\n\n> \"原文\""
         let loaded = try await page.callJavaScript(
             "window.__config__ = {user: {member_id: 7, member_name: '读者'}};\n"
-                + SiteScripts.loadedDocument("return JSON.stringify(markdown);"),
+                + SiteScripts.handlingErrors(in: SiteScripts.loadedDocument("return JSON.stringify(markdown);")),
             arguments: ["markdown": markdown]
         )
         let loadedDocument = try response(loaded)

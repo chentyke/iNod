@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Keeps the native tab controller at window size while centering its top bar over the reader.
 struct ReaderTabBarInset: UIViewControllerRepresentable {
     let amount: CGFloat
 

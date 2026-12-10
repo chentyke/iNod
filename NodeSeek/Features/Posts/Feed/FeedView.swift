@@ -17,7 +17,6 @@ struct FeedView: View {
     #endif
     @AppStorage("showsBlockedContent") private var showsBlocked = false
     private var categories: CategoryStore { account.categories }
-    /// The list column's width, which the Mac toolbar search field follows.
     @State private var listWidth: CGFloat = 0
     @State private var posts: [PostSummary] = []
     @State private var pinnedPosts: [PostSummary] = []
@@ -70,7 +69,6 @@ struct FeedView: View {
     }
 
     private static let sortKey = "feed.sort"
-    /// The community home keeps the last sort across launches; search and linked pages follow the sort in their link.
     private static func remembersSort(isSearch: Bool, isLinkedPage: Bool) -> Bool { !isSearch && !isLinkedPage }
 
     private var requestKey: String { "\(showsBlocked)|\(category)|\(sort.rawValue)|\(submittedQuery)|\(refreshID)|\(account.revision)" }
@@ -79,7 +77,6 @@ struct FeedView: View {
         account.website.feedKey(route(page: 1), includeBlocked: showsBlocked, viewerID: account.user?.id)
     }
     private var showsSortInCategoryPicker: Bool { !isSearch && !isLinkedPage }
-    /// The community home on a Mac keeps New Post and its category in the sidebar and search in the toolbar over the list, not a row above it.
     private var usesMacToolbar: Bool {
         #if targetEnvironment(macCatalyst)
         !isSearch && !isLinkedPage && !recommended
@@ -121,8 +118,6 @@ struct FeedView: View {
                 }
             }
         }
-        // With a sidebar the category heads it under New Post and search sits in the toolbar over the list, filling the
-        // strip above it; a narrow window folds the sidebar into a tab bar, so New Post and the category join search there.
         .macToolbar(.sidebar, items: usesMacToolbar && showsMacSidebar ? [macCategoryItem] : [])
         .macToolbar(.leading, items: usesMacToolbar ? (showsMacSidebar ? [macSearchItem] : [macSearchItem, macCategoryItem, macComposeItem]) : [])
         #if targetEnvironment(macCatalyst)
@@ -228,7 +223,6 @@ struct FeedView: View {
         return List {
             if let error, hasContent {
                 topMargin(visualHeight: verticalMargin)
-                // A failed refresh keeps the posts already on screen and notes the problem above them.
                 LoadFailureBanner(failure: error, isRetrying: isLoading) { refreshID = UUID() }
                     .listRowInsets(EdgeInsets(top: 4, leading: SeekLayout.gutter, bottom: 6, trailing: SeekLayout.gutter))
                     .listRowBackground(Color.clear)
@@ -252,7 +246,6 @@ struct FeedView: View {
                     postRow(post)
                 }
                 if (isLoading && !isLoadingMore) || isSwitchingVisibility {
-                    // Keep the current list visible while refreshing.
                     if isSwitchingVisibility || (posts.isEmpty && pinnedPosts.isEmpty) {
                         HStack { Spacer(); ProgressView("正在加载"); Spacer() }.listRowSeparator(.hidden)
                     }
@@ -292,11 +285,8 @@ struct FeedView: View {
         .transformEnvironment(\.defaultMinListRowHeight) { height in
             if scrollToTopRequest != nil { height = 0 }
         }
-        // On a Mac the filter row's controls live in the window toolbar and sidebar, so the list starts right under the toolbar.
         .modifier(OptionalFeedFilterBar(isEnabled: !recommended && !usesMacToolbar) { filterBar })
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listWidth = $0 }
-        // An open search folds away once the reader scrolls, taps outside it or leaves the page;
-        // a search with results only drops the keyboard.
         .scrollDismissesKeyboard(.immediately)
         .onScrollPhaseChange { _, phase in
             if phase == .interacting { foldSearchIfEmpty() }
@@ -315,7 +305,6 @@ struct FeedView: View {
 
     @ViewBuilder private func topMargin(visualHeight: CGFloat) -> some View {
         if scrollToTopRequest != nil {
-            // A row at the top lets the list scroll back to the margin above the first post.
             Color.clear.frame(height: visualHeight)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -431,7 +420,6 @@ struct FeedView: View {
     }
 
     private var macSearchItem: MacToolbarItem {
-        // Beside the sidebar the field sits alone over the list, so it spans the cards below it.
         let cardWidth = min(listWidth - 2 * SeekLayout.gutter, SeekLayout.readableWidth)
         return MacToolbarItem(id: "search", label: "搜索帖子", image: .inkSearchPosts,
                               kind: .search(prompt: "搜索帖子", text: query),

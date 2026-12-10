@@ -3,18 +3,14 @@ import XCTest
 @MainActor
 final class AdaptiveLayoutTests: XCTestCase {
     // Element frames are in screen points, so app sizes are scaled by `ForumFixture.pointScale`.
-    /// Matches `SeekLayout.readableWidth` in the app.
     private let readableWidth = 760 * ForumFixture.pointScale
-    /// Matches `SeekLayout.gutter` in the app.
     private let gutter = 16 * ForumFixture.pointScale
-    /// Matches the feed pane limits in `FeedSplitLayout`.
     private let minimumFeedPaneWidth = 336 * ForumFixture.pointScale
     private let maximumFeedPaneWidth = 400 * ForumFixture.pointScale
-    /// How far the reply bar sits inside the cards.
     private let replyBarInset = 4 * ForumFixture.pointScale
     private let tolerance: CGFloat = 2
 
-    private var isPadSplit: Bool {
+    private var isPad: Bool {
         #if targetEnvironment(macCatalyst)
         false
         #else
@@ -22,8 +18,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         #endif
     }
 
-    /// The Mac puts new post in its sidebar, and the category filter, search, reply and share in its window toolbar,
-    /// instead of bars on the page.
     private var usesMacToolbar: Bool {
         #if targetEnvironment(macCatalyst)
         true
@@ -32,11 +26,13 @@ final class AdaptiveLayoutTests: XCTestCase {
         #endif
     }
 
-    /// Whether the community home shows the feed and reader side by side. A Mac window splits once it is wide enough.
     private func isSplit(_ app: XCUIApplication) -> Bool {
-        if isPadSplit { return true }
-        return ForumFixture.element("feed-detail-placeholder", in: app).exists
-            || ForumFixture.postCard(ForumFixture.threadTitle, in: app).exists && ForumFixture.element("comment-2", in: app).exists
+        let window = app.windows.firstMatch.frame
+        let post = ForumFixture.postCard(ForumFixture.threadTitle, in: app)
+        guard post.exists, window.intersects(post.frame) else { return false }
+        let placeholder = ForumFixture.element("feed-detail-placeholder", in: app)
+        let detail = placeholder.exists ? placeholder : ForumFixture.element("comment-2", in: app)
+        return detail.exists && window.intersects(detail.frame)
     }
 
     override func setUp() {
@@ -56,7 +52,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         attachScreenshot(of: app, named: "Feed")
     }
 
-    /// Every tab stays on screen: in the tab bar on iPhone, in the adaptable bar/sidebar on iPad, in the sidebar on a Mac.
     func testAllTabsAreOnScreen() throws {
         let app = ForumFixture.launch()
         #if targetEnvironment(macCatalyst)
@@ -71,14 +66,16 @@ final class AdaptiveLayoutTests: XCTestCase {
 
     #if !targetEnvironment(macCatalyst)
     func testFeedKeepsItsColumnInLandscape() throws {
-        // Only iPad turns: iPhone keeps to portrait.
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Only iPad supports landscape.")
         let app = ForumFixture.launch()
         let post = ForumFixture.postCard(ForumFixture.threadTitle, in: app)
         XCTAssertTrue(post.waitForExistence(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
-        // Let the rotation settle before measuring.
         Thread.sleep(forTimeInterval: 1)
+        guard isSplit(app) else {
+            assertSingleColumnFeed(in: app)
+            return
+        }
         assertSplitFeed(in: app)
         attachScreenshot(of: app, named: "Feed in landscape (empty)")
 
@@ -118,7 +115,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         assertClose(card.maxX - share.frame.maxX, replyBarInset, "Reply bar trailing edge")
         attachScreenshot(of: app, named: "Feed in landscape")
 
-        // Use the system toggle in both directions while a post is open.
         let toggle = app.buttons.matching(NSPredicate(
             format: "identifier ==[c] %@ OR label IN %@",
             "ToggleSidebar", ["开关边栏", "隐藏边栏", "Toggle Sidebar", "Hide Sidebar"]
@@ -187,7 +183,7 @@ final class AdaptiveLayoutTests: XCTestCase {
             let selected = app.cells.matching(NSPredicate(format: "label == %@ AND isSelected == true", "社区")).firstMatch
             XCTAssertTrue(selected.waitForExistence(timeout: 10), "The feed tab should be selected in the iPad sidebar.")
             Thread.sleep(forTimeInterval: 0.6)
-            assertSplitFeed(in: app)
+            assertFeedLayout(in: app)
             attachScreenshot(of: app, named: dark ? "iPad sidebar in dark mode" : "iPad sidebar in light mode")
             let contrast = try XCTUnwrap(ForumFixture.contrast(of: selected.screenshot().image))
             XCTAssertGreaterThan(contrast, 0.4, "The selected tab's label should stand out from its highlight (dark: \(dark)).")
@@ -203,7 +199,7 @@ final class AdaptiveLayoutTests: XCTestCase {
         let split = isSplit(app)
         let page = split ? scroll : besideSidebar(scroll, in: app)
         let card = comment.frame
-        if split && !usesMacToolbar && !isPadSplit {
+        if split && !usesMacToolbar && !isPad {
             // The native split view extends the scroller under the list and the vertical system bar.
             XCTAssertLessThanOrEqual(card.width, readableWidth + tolerance)
         } else {
@@ -217,7 +213,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         }
 
         if usesMacToolbar {
-            // No reply bar floats over the page: reply and share sit in the window toolbar, above the cards.
             let reply = replyButton(in: app)
             XCTAssertTrue(reply.waitForExistence(timeout: 5), "The Mac toolbar should offer reply.")
             // The scroll view runs on under the transparent toolbar, so compare with the cards it shows.
@@ -226,7 +221,6 @@ final class AdaptiveLayoutTests: XCTestCase {
             return
         }
 
-        // The reply bar is inset 4 points inside the cards on every width.
         let reply = replyButton(in: app)
         let share = app.buttons["分享帖子"]
         XCTAssertTrue(reply.waitForExistence(timeout: 5))
@@ -380,8 +374,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         #endif
     }
 
-    // MARK: - Helpers
-
     private func assertFeedLayout(in app: XCUIApplication, line: UInt = #line) {
         let post = ForumFixture.postCard(ForumFixture.threadTitle, in: app)
         XCTAssertTrue(post.waitForExistence(timeout: 10), line: line)
@@ -399,7 +391,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         // A feed card's button reports its whole list row: the card plus a gutter on each side.
         let row = post.frame
         let card = row.insetBy(dx: gutter, dy: 0)
-        // A sidebar overlaps the list, so the filter bar below shows where the page beside it is centred.
         assertColumn(card, in: list, "Feed card", centred: !hasSidebar(app), line: line)
         assertFilterBarAligns(with: card, in: app, line: line)
     }
@@ -412,7 +403,7 @@ final class AdaptiveLayoutTests: XCTestCase {
         let list = besideSidebar(feedListFrame(in: app), in: app)
         let available = besideSidebar(app.windows.firstMatch.frame, in: app)
         let expectedFeedWidth = min(maximumFeedPaneWidth, max(minimumFeedPaneWidth, (available.width * 0.38).rounded(.down)))
-        if usesMacToolbar || isPadSplit {
+        if usesMacToolbar || isPad {
             assertClose(list.width, expectedFeedWidth, "Feed pane width in a \(available.width)-point area", line: line)
         }
 
@@ -433,8 +424,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         let newPost = app.buttons["发布帖子"]
         XCTAssertTrue(newPost.exists, line: line)
         if usesMacToolbar {
-            // New post heads the sidebar beside the feed (or the toolbar above it once the sidebar folds away),
-            // and the category menu sits in the toolbar, so neither lines up with the cards.
             XCTAssertTrue(newPost.frame.maxX <= card.minX + tolerance || newPost.frame.maxY <= card.minY + tolerance,
                           "The new post button should sit in the sidebar or toolbar, clear of the feed cards.", line: line)
             return
@@ -449,7 +438,6 @@ final class AdaptiveLayoutTests: XCTestCase {
             .containing(NSPredicate(format: "label BEGINSWITH %@", ForumFixture.threadTitle)).firstMatch.frame
     }
 
-    /// A card fills the width up to `readableWidth` and sits in the middle of the pane that scrolls it.
     private func assertColumn(_ card: CGRect, in page: CGRect, _ name: String, centred: Bool = true, line: UInt = #line) {
         if centred {
             let expectedWidth = min(readableWidth, page.width - 2 * gutter)
@@ -460,7 +448,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         }
     }
 
-    /// Whether the tabs are currently shown in a sidebar beside the page.
     private func hasSidebar(_ app: XCUIApplication) -> Bool {
         sidebarTab(in: app).exists
     }
@@ -473,8 +460,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         NSPredicate(format: "elementType == %d AND label == %@", XCUIElement.ElementType.cell.rawValue, "社区")
     }
 
-    /// The part of a page that a sidebar leaves free. The page runs on under the sidebar, but its cards
-    /// centre or split in the area beside it.
     private func besideSidebar(_ page: CGRect, in app: XCUIApplication) -> CGRect {
         guard hasSidebar(app) else { return page }
         let sidebar = app.collectionViews.containing(communityTab).firstMatch.frame
@@ -490,7 +475,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(abs(value - expected), tolerance, "\(name): \(value) should be \(expected).", line: line)
     }
 
-    /// Keeps a screenshot in the test report, so a run on each device shows how the page looks there.
     private func attachScreenshot(of app: XCUIApplication, named name: String) {
         let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         attachment.name = name

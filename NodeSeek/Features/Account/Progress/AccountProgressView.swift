@@ -4,7 +4,6 @@ import SwiftUI
 
 enum ProgressMetrics {
     static let cardPadding: CGFloat = 20
-    /// Trims font line-height air above the first text line so visual top and bottom gaps match.
     static let topGlyphTrim: CGFloat = 2
     static let bottomGlyphTrim: CGFloat = 3
     static let blockSpacing: CGFloat = 16

@@ -13,7 +13,6 @@ public enum UITestNetwork {
 
     public static var isActive: Bool { recordedResponses != nil }
 
-    /// Test image servers listen on numeric loopback addresses. All other media must come from the fixture.
     static func media(for url: URL, responses: [String: Data]? = recordedResponses) throws -> Data? {
         guard let responses else { return nil }
         if let data = responses[url.absoluteString] { return data }

@@ -9,7 +9,6 @@ struct CommentView: View {
     var actionsDisabled = false
     var canEdit = false
     var canPin = false
-    /// Owned by the thread, so a scroll or a tap anywhere else can fold it.
     @Binding var actionsExpanded: Bool
     @Binding var pendingReaction: PendingReaction?
     @Binding var showsReactionConfirmation: Bool
@@ -23,7 +22,6 @@ struct CommentView: View {
     private static let radius: CGFloat = 20
     private var horizontalPadding: CGFloat { showsHeader ? 16 : 20 }
 
-    /// The pinned reply gets a quiet outline; hot replies arrive in runs, so their badge is enough.
     private var highlightTint: Color? {
         showsHeader && comment.pined == true ? .seekGreen : nil
     }
@@ -34,7 +32,6 @@ struct CommentView: View {
             if comment.blocked {
                 Label("来自已屏蔽的用户", image: .inkBlockedComment).font(.caption).foregroundStyle(.secondary)
             }
-            // Measure the opening post as one card so image updates don't shift its beginning.
             ForumMarkdown(markdown: comment.markdown, loadsBlocksOnScroll: showsHeader, onOpenImages: onOpenImages)
                 .environment(\.defersForumImagesUntilVisible, !showsHeader)
                 .environment(\.selectsMarkdownText, true)
@@ -49,7 +46,6 @@ struct CommentView: View {
                              onConfirmReaction: onConfirmReaction, onReact: onReact,
                              trailingInset: horizontalPadding)
                 .padding(.top, DockMetrics.bodyGap - 8)
-                // The opened dock floats over the text above it.
                 .zIndex(1)
         }
         .padding(.horizontal, horizontalPadding)
@@ -70,7 +66,6 @@ struct CommentView: View {
                     .allowsHitTesting(false)
             }
         }
-        // Lets the design tests measure the card's edges; VoiceOver still reads each part on its own.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("comment-\(comment.floorIndex)")
     }

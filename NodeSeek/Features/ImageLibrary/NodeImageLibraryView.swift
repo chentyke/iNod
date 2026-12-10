@@ -7,7 +7,6 @@ import UniformTypeIdentifiers
 
 enum NodeImageMetrics {
     static let cardPadding: CGFloat = 20
-    /// Trims font line-height air above the disconnected card's title so top and bottom visual margins match.
     static let topGlyphTrim: CGFloat = 3
     static let cardSpacing: CGFloat = 16
     static let blockSpacing: CGFloat = 14
@@ -265,7 +264,6 @@ struct NodeImageLibraryView: View {
         }
     }
 
-    // MARK: - Sections
 
     private func errorSection(_ text: String) -> some View {
         Section {
@@ -508,7 +506,6 @@ struct NodeImageLibraryView: View {
         .textCase(nil)
     }
 
-    // MARK: - Actions
 
     private func toggleSelection(_ image: HostedImage) {
         guard selectedIDs != nil else { return }

@@ -2,9 +2,7 @@ import Foundation
 
 /// The steps of a network check, in the order they run and are listed.
 public enum NetworkQualityStep: String, Sendable, Codable, CaseIterable, Identifiable {
-    // First release
     case speed, ipv4, ipv6
-    // Advanced
     case ipDetails, routes, nat, mailPort, reputation, services
 
     public var id: String { rawValue }
@@ -211,7 +209,6 @@ private extension QualityResult {
     }
 }
 
-// MARK: - Speed
 
 public struct SpeedServer: Sendable, Equatable, Codable {
     /// Who runs the test service, e.g. "Cloudflare".
@@ -251,7 +248,6 @@ public struct SpeedMeasurement: Sendable, Equatable, Codable {
     }
 }
 
-// MARK: - Public address
 
 public struct IPOwner: Sendable, Equatable, Codable {
     public var country: String?
@@ -288,7 +284,6 @@ public struct IPEgress: Sendable, Equatable, Codable {
     }
 }
 
-// MARK: - IP type and routing
 
 /// One lookup about a public address, with the source that answered it.
 public struct IPLookup<Value: Sendable & Equatable & Codable>: Sendable, Equatable, Codable {
@@ -338,7 +333,6 @@ public struct IPProfile: Sendable, Equatable, Codable, Identifiable {
     }
 }
 
-// MARK: - Routes
 
 public enum ChinaCarrier: String, Sendable, Codable, CaseIterable { case telecom, unicom, mobile }
 
@@ -377,7 +371,6 @@ public struct RouteTrace: Sendable, Equatable, Codable, Identifiable {
     }
 }
 
-// MARK: - NAT and ports
 
 public enum NATType: String, Sendable, Codable {
     case openInternet, fullCone, restrictedCone, portRestrictedCone, symmetric, udpBlocked, undetermined
@@ -407,7 +400,6 @@ public struct PortProbe: Sendable, Equatable, Codable {
     public init(target: String, port: Int, outcome: PortOutcome) { self.target = target; self.port = port; self.outcome = outcome }
 }
 
-// MARK: - Reputation
 
 public enum ReputationVerdict: String, Sendable, Codable { case clean, low, medium, high, unknown, listed, notListed }
 
@@ -427,7 +419,6 @@ public struct ReputationRecord: Sendable, Equatable, Codable, Identifiable {
     }
 }
 
-// MARK: - Services
 
 public enum ServiceOutcome: String, Sendable, Codable { case reachable, regionRestricted, timedOut, undetermined, redirected, legallyRestricted }
 

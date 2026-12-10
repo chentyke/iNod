@@ -65,7 +65,6 @@ public final class ConversationOutbox {
                 if case .failed = remaining[$0].delivery { return false }
                 return true
             }) ?? matches.first else { continue }
-            // Later reads include this same server ID. It can confirm only one copy of identical text.
             for other in matches { remaining[other].afterID = message.id }
             remaining.remove(at: index)
         }

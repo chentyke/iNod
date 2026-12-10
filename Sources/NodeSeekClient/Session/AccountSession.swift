@@ -204,14 +204,12 @@ public final class AccountSession {
                                          headers: ["x-csrf-challenge": "simple-token"])
         }
 
-        // Discard the old document so the check cannot reuse its signed-in account.
         website.resetAuthentication()
         let snapshot: AuthenticationSnapshot
         do {
             snapshot = try await website.bootstrap(force: true)
             guard snapshot.ready else { throw SiteError.invalidResponse }
         } catch {
-            // The old account must not remain accessible if the check is blocked.
             resetSession()
             failure = LoadFailure(error)
             throw error

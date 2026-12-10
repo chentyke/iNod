@@ -80,7 +80,6 @@ private func prepare(app: URL, folder: URL, expectedVersion: String) throws {
         Thread.sleep(forTimeInterval: 0.1)
     }
 
-    // Both bundles are on the same volume. Swap them so the original stays available for rollback.
     guard renamex_np(candidate.path, app.path, UInt32(RENAME_SWAP)) == 0 else {
         try run("/usr/bin/open", ["-n", app.path, "--args", "--mac-update-failed"])
         throw UpdateError.replacementFailed

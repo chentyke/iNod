@@ -22,8 +22,6 @@ struct ContributorListTests {
         #expect(list.contributors == [Contributor(name: "阿泽")])
     }
 
-    /// The file shipped in the app and read from the repository must stay readable,
-    /// with every entry understood and nobody listed twice.
     @Test func shippedFileIsValid() throws {
         let file = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

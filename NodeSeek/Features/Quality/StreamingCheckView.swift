@@ -6,12 +6,10 @@ import SwiftUI
 extension QualityServices {
     static var streaming: any StreamingChecking {
         guard QualityServices.usesSamples else { return LiveStreamingChecker() }
-        let pace = UserDefaults.standard.double(forKey: "qualityPace")
-        return SampleStreamingChecker(pace: pace > 0 ? pace : 1)
+        return SampleStreamingChecker(delayScale: delayScale)
     }
 }
 
-/// Drives the streaming screen: the sample run and the latest playback attempt per platform.
 @MainActor @Observable
 final class StreamingCheckRun {
     private(set) var checks: [StreamingSampleCheck]?
@@ -53,11 +51,9 @@ final class StreamingCheckRun {
     }
 }
 
-/// Public samples on five platforms, the official players for the two that embed, and YouTube's region rule.
 struct StreamingCheckView: View {
     @State private var run: StreamingCheckRun
     @State private var playing: PlaybackAttempt?
-    /// The run's exit country, used to prefill the region form.
     let countryCode: String?
 
     init(countryCode: String? = nil, run: StreamingCheckRun = StreamingCheckRun()) {
@@ -118,7 +114,6 @@ private struct PlaybackAttempt: Identifiable {
     let check: any StreamingPlaybackChecking
 }
 
-// MARK: - Header
 
 private struct StreamingHeader: View {
     let run: StreamingCheckRun
@@ -145,7 +140,6 @@ private struct StreamingHeader: View {
                     .accessibilityIdentifier("streaming.restart")
             }
         }
-        // Same trim as the network check header, so glyphs sit as far from the top as the button from the bottom.
         .padding(.top, 6).padding(.bottom, 8)
         .animation(.snappy(duration: 0.25), value: run.isRunning)
     }
@@ -174,21 +168,18 @@ private struct StreamingHeader: View {
     }
 }
 
-// MARK: - Rows
 
 private struct SampleRow: View {
     let check: StreamingSampleCheck
 
     var body: some View {
         QualityRow(title: check.platform.title, subtitle: subtitle, status: check.result.status) {
-            // The verdict stays on one line; a long sample title wraps instead.
             if let evidence = check.result.value {
                 HStack(spacing: 6) { QualityDot(tint: evidence.tint); Text(evidence.title).foregroundStyle(.secondary) }.fixedSize()
             }
         }
     }
 
-    /// The sample, plus the HTTP status when it is the reason for the outcome.
     private var subtitle: String? {
         var parts = [check.sampleTitle].compactMap { $0 }
         if let status = check.httpStatus, status != 200 { parts.append("HTTP \(status)") }
@@ -202,7 +193,6 @@ private struct PlaybackRow: View {
     let result: QualityResult<StreamingPlaybackOutcome>?
 
     var body: some View {
-        // A row with no attempt yet shows what tapping it does.
         QualityRow(title: platform.title, subtitle: "官方播放器，静音", status: result?.status ?? .measured) {
             if let outcome = result?.value {
                 HStack(spacing: 6) { QualityDot(tint: outcome.tint); Text(outcome.title).foregroundStyle(.secondary) }.fixedSize()
@@ -238,4 +228,4 @@ extension YouTubeRegionRule {
     }
 }
 
-#Preview("Idle") { NavigationStack { StreamingCheckView(countryCode: "US", run: StreamingCheckRun(checker: SampleStreamingChecker(pace: 0.3))) } }
+#Preview("Idle") { NavigationStack { StreamingCheckView(countryCode: "US", run: StreamingCheckRun(checker: SampleStreamingChecker(delayScale: 0.3))) } }

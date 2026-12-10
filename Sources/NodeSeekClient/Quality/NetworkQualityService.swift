@@ -260,7 +260,6 @@ extension NetworkQualityService {
     private static func latency(target: SpeedTarget, send: QualityHTTP.Request) async throws -> QualityLatency {
         let endpoint = target.latencyURL
         let source = QualitySource(provider: target.provider, endpoint: endpoint, checkedAt: .now)
-        // Warm up the connection before measuring request-to-first-byte latency.
         if let warmup = try? await send(speedRequest(endpoint, timeout: 4, format: target.format), nil), warmup.statusCode == 429 {
             throw QualityIssue.httpStatus(429)
         }

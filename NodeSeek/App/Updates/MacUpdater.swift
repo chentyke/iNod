@@ -47,7 +47,6 @@ final class MacUpdater {
             let delay = elapsed >= 0 && elapsed < Self.interval ? Self.interval - elapsed : 0
             do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             await check(manual: false)
-            // Try again soon if another update action was already in progress.
             do { try await Task.sleep(for: .seconds(60)) } catch { return }
         }
         #endif

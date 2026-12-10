@@ -20,9 +20,7 @@ final class PrivateChatTests: XCTestCase {
                          "createdAt": "2026-12-03T06:00:00Z", "viewed": receipt])
         }
         if receipt {
-            // Old rows also expose the receipt so the test can detect an early write while scrolled away.
             for i in rows.indices where i < count { rows[i]["content"] = "官网已收到已读请求" }
-            // The fake site acknowledges the read receipt in a follow-up message.
             rows.append(["id": 9003, "senderID": peer, "receiverID": owner, "content": "已收到阅读回执", "isMarkdown": false,
                          "createdAt": "2026-12-03T06:01:00Z", "viewed": true])
         }
@@ -136,7 +134,6 @@ final class PrivateChatTests: XCTestCase {
         let count = 36
         let incoming = try conversation(count: count, incoming: true).base64EncodedString()
         let acknowledged = try conversation(count: count, incoming: true, receipt: true).base64EncodedString()
-        // The fake peer replies when the reader reaches the oldest unread message.
         let app = try launch(count: count, unreadID: 1, steps: [
             "POST /api/notification/message/markViewed": [
                 ["subsequentResponses": [path: incoming]], ["subsequentResponses": [path: acknowledged]]

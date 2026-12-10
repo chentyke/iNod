@@ -7,7 +7,6 @@ enum CommunityMetrics {
     static let stackedTileSpacing: CGFloat = 10
     static let tileCornerRadius: CGFloat = 16
     static let tilePadding: CGFloat = 14
-    /// Trims descender air under the footnote subtitle so visual top and bottom margins inside the tile match.
     static let tileBottomGlyphTrim: CGFloat = 2
 
     static let rowVerticalInset: CGFloat = 10

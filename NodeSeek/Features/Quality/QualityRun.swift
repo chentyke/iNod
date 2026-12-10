@@ -2,7 +2,6 @@ import Foundation
 import NodeSeekCore
 import SwiftUI
 
-/// Drives one network check screen: start, cancel, retry, and the latest report.
 @MainActor @Observable
 final class NetworkQualityRun {
     private(set) var report: NetworkQualityReport?
@@ -44,7 +43,6 @@ final class NetworkQualityRun {
                 self.report = snapshot
             }
             guard let self, !Task.isCancelled else { return }
-            // A stream that ends early leaves steps unfinished; treat them like a cancel so nothing spins forever.
             if let report = self.report, !report.isFinished {
                 self.report = report.cancellingUnfinished().keepingMeasurements(from: previous)
             }

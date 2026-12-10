@@ -10,7 +10,6 @@ public struct ContributorList: Decodable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        // One mistyped entry leaves out that person only, not everyone else in the file.
         let entries = try container.decode([Lossy<Contributor>].self, forKey: .contributors)
         contributors = entries.compactMap(\.value)
     }

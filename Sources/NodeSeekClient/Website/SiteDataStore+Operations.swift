@@ -43,7 +43,7 @@ extension SiteDataStore {
     public func telegramBinding(userID: Int) async throws -> (bound: Bool, detail: TelegramAccount?) {
         let status: TelegramBindingStatus = try await document(NodeSeekRoute.origin.appending(path: "setting"), extraction: #"""
         const user=window.__config__?.user;
-        if(!user)throw new Error('请先登录。');
+        if (!user) throw {__error: '请先登录。'};
         return JSON.stringify({userID:Number(user.member_id),bound:user.telegram_id!==null&&user.telegram_id!==undefined&&String(user.telegram_id)!==''});
         """#, force: true)
         guard status.userID == userID else { throw SiteError.message("登录账号已变化，请重新打开设置。") }

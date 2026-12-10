@@ -1,7 +1,6 @@
 import NodeSeekCore
 import SwiftUI
 
-/// A small mark for a step that has no value to show yet, or never will.
 struct QualityStatusMark: View {
     let status: QualityStatus
 
@@ -22,11 +21,9 @@ struct QualityStatusMark: View {
 }
 
 extension QualityStatus {
-    /// The words a row shows (and VoiceOver reads) in place of a value.
     var caption: String {
         switch self {
         case .pending: "等待中"
-        // The header names the stage; rows only say a result is on its way.
         case .running: "检测中"
         case .measured: ""
         case .failed(let issue), .unavailable(let issue): issue.title
@@ -39,8 +36,6 @@ extension QualityStatus {
     }
 }
 
-/// One line of the report. Before its result arrives it shows the step's status in the value's place,
-/// so results fill in where the reader will later find them.
 struct QualityRow<Value: View>: View {
     let title: String
     var subtitle: String?
@@ -50,7 +45,6 @@ struct QualityRow<Value: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // At accessibility sizes there is no room beside the title, so the value goes under it.
         let stacked = typeSize.isAccessibilitySize
         // A spinner has no text baseline, so status rows centre instead.
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
@@ -88,7 +82,6 @@ extension QualityRow where Value == Text {
     }
 }
 
-/// A large figure with its unit, such as "486 Mbps".
 struct QualityFigure: View {
     let title: String
     let value: Double?
@@ -115,7 +108,6 @@ struct QualityFigure: View {
     }
 }
 
-/// The thin overall progress line in the header card.
 struct QualityProgressLine: View {
     let fraction: Double
 
@@ -127,7 +119,6 @@ struct QualityProgressLine: View {
     }
 }
 
-/// A coloured dot for verdict-like results. Small, so colour stays a hint rather than a block.
 struct QualityDot: View {
     let tint: Color
     var body: some View { Circle().fill(tint).frame(width: 7, height: 7).accessibilityHidden(true) }

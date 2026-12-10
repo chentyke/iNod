@@ -4,7 +4,6 @@ public extension NetworkQualityReport {
     /// Plain text for copying and sharing. It holds exactly what the report shows, with addresses masked when asked.
     func sharedText(hidingAddresses: Bool, timeZone: TimeZone = .current) -> String {
         var lines = ["iNod 网络检测", "\(network.kind.title)，\(Self.timestamp(startedAt, timeZone))"]
-        if network.usesVPN { lines[1] += "，经由 VPN" }
 
         func section(_ title: String, _ body: [String]) { lines.append(""); lines.append("【\(title)】"); lines += body }
         func line(_ result: QualityStatus) -> String? {
@@ -49,7 +48,6 @@ public extension NetworkQualityReport {
                         ([value.tagsTitle] + [value.scoreTitle].compactMap { $0 }).joined(separator: "，") + "（\(profile.usage.source)）"
                     } else { line(profile.usage.result.status) ?? "" }
                     let route: String = if let value = profile.route.result.value {
-                        // A prefix narrows the address down further than the masked form, so only the network is shared.
                         value.prefix == nil ? "未见 BGP 公告"
                             : ([hidingAddresses ? nil : value.prefix, value.originsTitle].compactMap { $0 }.joined(separator: "，"))
                     } else { line(profile.route.result.status) ?? "" }

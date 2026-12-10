@@ -1,8 +1,6 @@
 import Foundation
 import OSLog
 
-/// Keeps the latest feed and thread pages on disk, so a cold start can show them before the site answers.
-/// Entries belong to one account; callers clear the store when the account changes.
 @MainActor
 final class PersistentResponseStore {
     struct Entry: Codable, Sendable {
