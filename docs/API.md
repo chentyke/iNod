@@ -61,11 +61,11 @@ Fluent 使用 `/static/image/sticker/emoji/{编号}.mov`，官网另提供 WebM�
 
 ## 登录与鸡腿
 
-所有 WebPage 明确使用 `WKWebsiteDataStore.default()`，保留已有 Cookie。全 App 共用 AccountSession，官网页面加载完成或关闭后读取账号；请求失败时保留上次读取的资料并显示错误。只读取白名单中的账号字段，不提取 Cookie 或密码。登录状态只在内存中保存，每次启动重新向官网确认。
+所有 WebPage 明确使用 `WKWebsiteDataStore.default()`，保留已有 Cookie。全 App 共用 AccountSession，官网页面加载完成或关闭后读取账号；请求失败时保留上次读取的资料并显示错误。只读取白名单中的账号字段，不读取 Cookie 的值或保存密码。「仅退出本机」按域名删除登录信息。登录状态只在内存中保存，每次启动重新向官网确认。
 
 鸡腿与点赞读取每条评论的 `liked`、`disliked`、`upvoted` 及对应数量。已做过的操作不可再次点击。投喂免费额度不足时消耗 1 个鸡腿，反对消耗 2 个；按官网规则不可撤回。提交前显示费用，再查询一次免费额度，若费用上升则重新请求用户确认。成功时使用接口返回的 `current` 和 `coin`，不自行加减。失败时显示官网错误，不自动重发。
 
-等级由 coin 按官网算法计算：达到 `100 × 等级²`，最高 6 级；账号的 rank 字段不是这里显示的等级。通知、个人内容、鸡腿与星尘明细、签到、个人主页与账号设置现已使用原生页面。登录及网站验证仍使用系统 WebKit。
+等级由 coin 按官网算法计算：达到 `100 × 等级²`，最高 6 级；账号的 rank 字段不是这里显示的等级。通知、个人内容、鸡腿与星尘明细、签到、个人主页与账号设置现已使用原生页面。登录及网站验证仍使用系统 WebKit。登录页的「在官网登录」在 App 内打开官网，和原生页面共用登录状态。
 
 ## 原生账号页面
 
@@ -96,7 +96,7 @@ Fluent 使用 `/static/image/sticker/emoji/{编号}.mov`，官网另提供 WebM�
 - 编辑资料：`POST /api/account/introduction`，`{bio,signature,readme}`。
 - 首页版块：`POST /api/homepage`，`{data:[{category,showInIndex}]}`。
 - 屏蔽 / 解除：`POST /api/block-list/add`，`{block_member_name}`；`POST /api/block-list/del`，`{block_member_id}`。
-- 退出登录：使用官网 signOut 接口，随后重新读取首页，只有官网确认未登录才清除 App 内账号显示。账号变化后重建「我的」导航，避免继续显示上一个账号的私人内容。
+- 退出登录：使用官网 signOut 接口，随后重新读取首页，只有官网确认未登录才显示已退出。官网要求验证时，可以在 App 内打开官网，或选择「仅退出本机」清除 App 内 nodeseek.com 的 Cookie，保留草稿。无法确认退出结果时隐藏原账号资料，等待重新检查。账号变化后重建「我的」导航，避免继续显示上一个账号的私人内容。
 
 官网源脚本：`userSpace.b68a7b83544394bd4593.js`、`notification.12b48cfc3f5f38b8fc9d.js`、`credit.55c6356fb42265f63a63.js`、`board.1835d95b7fab7c7d4d3c.js`、`stardustList.3b664b2c66ef0c637662.js`、`/assets/index-WNVpTr5o.js`。
 
