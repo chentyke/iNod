@@ -3,6 +3,31 @@ import NodeSeekCore
 import Testing
 @testable import NodeSeekClient
 
+@Test func accountPagesKeepTheirAudienceAndRefreshInterval() {
+    let cases: [(AccountResource, String, Bool, Double)] = [
+        (.content(.topics, userID: 7, page: 2), "/api/content/list-discussions?uid=7&page=2", true, 30),
+        (.content(.replies, userID: 7, page: 0), "/api/content/list-comments?uid=7&page=1", true, 30),
+        (.content(.collections, userID: 7, page: 2), "/api/statistics/list-collection?page=2", false, 30),
+        (.notices(.replies), "/api/notification/reply-to-me/list", false, 5),
+        (.notices(.mentions), "/api/notification/at-me/list", false, 5),
+        (.messages, "/api/notification/message/list", false, 5),
+        (.conversation(7), "/api/notification/message/with/7", false, 5),
+        (.credit(2), "/api/account/credit/page-2", false, 30),
+        (.stardust(userID: 7, cursor: 80), "/api/stardust/list?member_id=7&count=10&before_id=80", false, 30),
+        (.attendance(2), "/api/attendance/board?page=2", false, 15),
+        (.profile(7), "/api/account/getInfo/7?readme=1", true, 120),
+        (.editableProfile(7), "/api/account/getInfo/7?readme=1&signature=1", false, 120),
+        (.security, "/api/account/otp-status", false, 120),
+        (.blocks, "/api/block-list/list", false, 120),
+        (.homepage, "/api/homepage", false, 120)
+    ]
+    for (resource, path, isPublic, seconds) in cases {
+        #expect(resource.path == path)
+        #expect(resource.isPublic == isPublic)
+        #expect(resource.lifetime == seconds)
+    }
+}
+
 @Test func websiteResourceEncodesSearchAndPreservesLedgerFilters() throws {
     let search = WebsiteResource.memberSearch("a/b?#%")
     #expect(search.path == "/api/account/find/a%2Fb%3F%23%25")
@@ -42,12 +67,7 @@ import Testing
     #expect(!WebsiteAction.prepareTransfer(recipientID: 5).request.changesData)
     #expect(WebsiteAction.attend(random: false).request.path == "/api/attendance?random=false")
     #expect(WebsiteAction.attend(random: true).request.path == "/api/attendance?random=true")
-    #expect(AccountResource.attendance(2).path == "/api/attendance/board?page=2")
     #expect(AccountResource.attendance(0).path == "/api/attendance/board?page=1")
-    #expect(AccountResource.security.path == "/api/account/otp-status")
-    #expect(AccountResource.blocks.path == "/api/block-list/list")
-    #expect(AccountResource.homepage.path == "/api/homepage")
-    #expect(AccountResource.editableProfile(42).path == "/api/account/getInfo/42?readme=1&signature=1")
     #expect(WebsiteResource.otpStatus.path == "/api/account/otp-status")
 
     let profileUpdate = WebsiteAction.updateProfile(bio: "简介", signature: "签名", readme: "# 介绍").request

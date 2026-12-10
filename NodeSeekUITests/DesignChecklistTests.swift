@@ -1,11 +1,7 @@
 import XCTest
 
-/// Checks the parts of docs/DESIGN.md that a running app can measure: corner controls sit as far from
-/// the card's side as from its bottom (rule 6), and transient states close on an outside tap or a scroll
-/// without swallowing taps inside them (rule 8).
 @MainActor
 final class DesignChecklistTests: XCTestCase {
-    /// docs/DESIGN.md allows 2 points between gaps that should match.
     private let tolerance: CGFloat = 2
 
     override func setUp() {
