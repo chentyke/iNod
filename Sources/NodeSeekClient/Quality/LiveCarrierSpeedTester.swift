@@ -63,12 +63,10 @@ public struct LiveCarrierSpeedTester: CarrierSpeedTesting {
 extension LiveCarrierSpeedTester {
     private static let steps: [NetworkQualityReport.Step] = [.latency, .download, .upload]
 
-    /// Mirrors how the main check maps its speed steps, with the carrier node as the server.
     static func apply(_ raw: NetworkQualityReport, to initial: CarrierSpeedReport) -> CarrierSpeedReport {
         var report = initial
         if let kind = kind(raw.network) { report.network = .init(kind: kind) }
         let finished = raw.finishedAt != nil
-        // A run stopped by a network change leaves later steps pending; they did not run for the same reason.
         let stopped: QualityIssue? = if case .interrupted(let issue) = raw.state { issue } else { nil }
         let measured = speed(raw, node: initial.node, stopped: stopped)
         if finished || raw.completedStepCount >= steps.count {

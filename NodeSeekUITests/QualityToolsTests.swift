@@ -1,6 +1,5 @@
 import XCTest
 
-/// The network check and device benchmark, driven by sample data so they run offline and fast.
 @MainActor
 final class QualityToolsTests: XCTestCase {
     private func open(_ tool: String, sample: String = "complete", pace: String = "0.05") -> XCUIApplication {
@@ -36,7 +35,6 @@ final class QualityToolsTests: XCTestCase {
     func testCancelKeepsFinishedResultsAndResumes() {
         let app = open("网络检测", pace: "2")
         app.buttons["quality.start"].tap()
-        // The data usage row stays visible after the speed test finishes.
         let speedResult = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "测速数据量")).firstMatch
         XCTAssertTrue(speedResult.waitForExistence(timeout: 30))
@@ -91,7 +89,6 @@ final class QualityToolsTests: XCTestCase {
             return element
         }
 
-        // The sample players never load the network; one plays, the other reports blocked autoplay.
         reveal(app.buttons["streaming.play.youTube"]).tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '已播放'")).firstMatch.waitForExistence(timeout: 5))
         app.buttons["streaming.playback.done"].tap()
@@ -103,7 +100,6 @@ final class QualityToolsTests: XCTestCase {
         XCTAssertTrue(app.buttons["streaming.play.tikTok"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["streaming.play.tikTok"].label.contains("自动播放被拦"))
 
-        // The region form starts from the report's exit country and needs a key before it queries.
         reveal(app.buttons["streaming.region"]).tap()
         let country = app.textFields["region.country"]
         XCTAssertTrue(country.waitForExistence(timeout: 5))

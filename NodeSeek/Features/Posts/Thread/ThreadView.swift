@@ -3,11 +3,8 @@ import NodeSeekClient
 import SwiftUI
 
 enum ThreadPresentation {
-    /// Pushed onto a single-column feed with the card zoom transition and floating back bar.
     case zoom
-    /// Pushed from notifications, a profile or another thread with a standard navigation bar.
     case pushed
-    /// Shown side by side with the feed on iPad, with a floating author/menu bar and no back arrow.
     case splitDetail
 }
 
@@ -42,8 +39,6 @@ struct ThreadView: View {
     @State private var hasVisibleReplies = false
     @State private var threadHeadingHeight: CGFloat = 0
     @State private var scrollPosition = ScrollPosition(idType: Int.self)
-    /// The floor a link or notification opened, held at the top until the reader scrolls. On a tall screen the
-    /// earlier-page loader is already visible above it, and the replies it inserts would push the floor away.
     @State private var heldFloor: Int?
     @State private var openingEditor = false
     @State private var refreshID = UUID()
@@ -66,7 +61,6 @@ struct ThreadView: View {
     private var accessError: PostAccessError? { error as? PostAccessError }
     private var isCollected: Bool { account.collections.status(post.id) == true }
     private var threadKind: String { showsBlocked ? "thread-including-blocked" : "thread" }
-    /// The Mac puts back, reply and the post menu in its window toolbar, so the page keeps no bars of its own.
     private var usesMacToolbar: Bool {
         #if targetEnvironment(macCatalyst)
         true
@@ -134,7 +128,6 @@ struct ThreadView: View {
                     .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height in
                         threadHeadingHeight = height
                         if page == 1, !isLoading, requestedFloor == nil, let heldFloor, heldFloor > 0 {
-                            // An image can resize the opening post after we have reached the reply.
                             scrollPosition = ScrollPosition(idType: Int.self)
                             requestedFloor = heldFloor
                         } else if !hasVisibleReplies {
@@ -170,8 +163,6 @@ struct ThreadView: View {
         })
         .scrollDismissesKeyboard(.interactively)
         .scrollPosition($scrollPosition)
-        // An open reaction dock folds away once the reader scrolls or taps anywhere outside it.
-        // Touch tracking is left out so a tap on the dock's own buttons isn't cancelled.
         .onScrollPhaseChange { _, phase in
             if phase == .interacting || phase == .decelerating || phase == .animating { foldActionDock() }
             if phase == .interacting {
@@ -183,7 +174,6 @@ struct ThreadView: View {
             hasVisibleReplies = ids.contains { $0 > 0 }
         }
         .task(id: hasVisibleReplies) {
-            // Let the scroll view finish laying out the replies before issuing a second scroll.
             if hasVisibleReplies { locateRequestedFloor() }
         }
         .task(id: requestedFloor) {

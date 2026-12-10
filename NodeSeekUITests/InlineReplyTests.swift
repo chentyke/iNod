@@ -139,7 +139,6 @@ final class InlineReplyTests: XCTestCase {
     }
 
     func testImageOnlyDraftKeepsPhotosAcrossEditorsAndCanBeSent() {
-        // Start with the same saved draft that two successful uploads produce.
         let images = ["first", "second"].map { "\n![图片](<https://example.invalid/\($0).jpg>)\n" }.joined()
         let app = ForumFixture.launch(opensThread: true, signedInAsAuthor: true,
                                       authorID: Int.random(in: 1_000_000...2_000_000),
@@ -184,7 +183,6 @@ final class InlineReplyTests: XCTestCase {
         body.tap()
         body.typeText("Keep this draft")
         XCTAssertTrue(send.isEnabled)
-        // The margin beside the glass is outside the reply, even at the height of its buttons.
         origin.withOffset(CGVector(dx: app.frame.maxX - 5, dy: expand.frame.midY)).tap()
         openReply()
         XCTAssertEqual(body.value as? String, "Keep this draft")

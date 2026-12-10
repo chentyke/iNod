@@ -23,8 +23,6 @@ struct PostRow: View {
             PostMetadata(post: post, placement: .card(date))
         }
         .padding(16)
-        // In the pinned carousel every card takes the tallest card's height; centring keeps the
-        // spare height split evenly above and below instead of opening a gap under a short title.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background {
             shape.fill(Color.seekCard)
@@ -59,7 +57,6 @@ struct PostRow: View {
         HStack(spacing: 8) {
             AvatarView(name: post.author, url: post.avatarURL, size: min(avatarSize, 32))
             Text(post.author).font(.subheadline.weight(.semibold)).foregroundStyle(Color.seekInk).lineLimit(1)
-            // Read the pin together with the author, not alone in the corner.
             if post.pinned {
                 PostPinLabel()
             }
@@ -82,7 +79,6 @@ struct PostRow: View {
 }
 
 extension View {
-    /// List row chrome for a `PostRow` card floating on the canvas.
     func postCardRow() -> some View {
         listRowSeparator(.hidden)
             .listRowBackground(Color.clear)

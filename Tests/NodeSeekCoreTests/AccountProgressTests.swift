@@ -109,13 +109,11 @@ func accountLevelUsesTheHighestTierTheBalanceReaches(coins: Int, level: Int) {
     #expect(!decoded.freeLike.isReached)
     #expect(abs(decoded.freeLike.fraction - 1.0 / 3.0) < 1e-9)
 
-    // A 0/0 quota (for instance Lv 0 free-like quota) is unavailable rather than completed.
     let zeroLimit = DailyProgress.Quota(used: 0, limit: 0)
     #expect(zeroLimit.remaining == 0)
     #expect(!zeroLimit.isReached)
     #expect(zeroLimit.fraction == 0)
 
-    // Out-of-bounds values clamp without exceeding [0, 1].
     let overLimit = DailyProgress.Quota(used: 6, limit: 4)
     #expect(overLimit.remaining == 0)
     #expect(overLimit.isReached)

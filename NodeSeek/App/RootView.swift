@@ -143,7 +143,6 @@ struct RootView: View {
         #endif
     }
 
-    /// iPhone shows the tabs as icons; iPad and Mac name them so the adaptable sidebar reads clearly.
     @ViewBuilder private func tabLabel(_ title: String, icon: Image) -> some View {
         if usesSidebarAdaptableTabs {
             Label { Text(title) } icon: { icon }
@@ -186,7 +185,6 @@ struct RootView: View {
 }
 
 #if DEBUG && !targetEnvironment(macCatalyst)
-/// Opens iPad's adaptable sidebar on launch when requested by UI tests.
 private struct UITestSidebarOpener: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Controller { Controller() }
     func updateUIViewController(_ controller: Controller, context: Context) {}

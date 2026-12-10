@@ -1,7 +1,6 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// True inside the right pane of a split layout whose outer container already draws the top-left glow.
     @Entry var suppressesCanvasGlow = false
 }
 

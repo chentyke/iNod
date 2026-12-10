@@ -31,7 +31,6 @@ struct NetworkQualityView: View {
     }
 }
 
-// MARK: - Header
 
 private struct NetworkQualityHeader: View {
     let run: NetworkQualityRun
@@ -44,13 +43,10 @@ private struct NetworkQualityHeader: View {
             else if let report = run.report { finished(report) }
             else { idle }
         }
-        // Text leading adds about 2 points above the first line; trim it so the glyphs sit as far from the top
-        // of the card as the button does from the bottom.
         .padding(.top, 6).padding(.bottom, 8)
         .animation(.snappy(duration: 0.25), value: run.isRunning)
     }
 
-    // Before the first run: what will be tested on, and what it costs.
     private var idle: some View {
         Group {
             HStack(spacing: 12) {
@@ -77,7 +73,6 @@ private struct NetworkQualityHeader: View {
         return parts.joined(separator: "，") + "。"
     }
 
-    // During a run: the step under way, its live figure, overall progress and the way out.
     private func running(_ report: NetworkQualityReport) -> some View {
         let step = report.runningStep
         let progress: QualityProgress? = if case .running(let progress) = step.map(report.status(of:)) { progress } else { nil }
@@ -108,7 +103,6 @@ private struct NetworkQualityHeader: View {
         }
     }
 
-    /// Speed takes most of a run's time, so it counts for more of the bar than the quick lookups.
     private func overall(_ report: NetworkQualityReport) -> Double {
         let steps = report.includedSteps
         func weight(_ step: NetworkQualityStep) -> Double { step == .speed ? 4 : 1 }
@@ -124,7 +118,6 @@ private struct NetworkQualityHeader: View {
         return done / total
     }
 
-    // After a run: the two numbers people came for, where they were measured, and what to do next.
     private func finished(_ report: NetworkQualityReport) -> some View {
         let speed = report.speed.value
         return Group {
@@ -162,7 +155,6 @@ private struct NetworkQualityHeader: View {
         let retryable = run.retryableSteps
         HStack(spacing: 10) {
             if !retryable.isEmpty {
-                // After a cancel nothing failed; the rest simply never ran.
                 let resumes = run.report.map { report in retryable.allSatisfy { report.status(of: $0) == .cancelled } } ?? false
                 Button { run.retry(retryable) } label: {
                     SeekPillLabel(
@@ -176,14 +168,12 @@ private struct NetworkQualityHeader: View {
             Button { run.start() } label: {
                 SeekPillLabel(title: "重新检测", symbol: .inkRepeatTest, primary: false)
             }
-                // The results are the point of the page now; running again is the quieter choice.
                 .buttonStyle(.seekPill(primary: false))
                 .accessibilityIdentifier("quality.restart")
         }
     }
 }
 
-// MARK: - Share
 
 private struct NetworkQualityShareMenu: View {
     let report: NetworkQualityReport

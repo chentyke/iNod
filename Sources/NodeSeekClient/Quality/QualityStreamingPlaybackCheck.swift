@@ -85,7 +85,6 @@ public struct QualityStreamingPlaybackCheck: Sendable {
         let duration = first.at.duration(to: time).components
         let elapsed = Double(duration.seconds) + Double(duration.attoseconds) / 1e18
         if advance < 0 || advance > elapsed * 2 + 0.25 {
-            // A seek or player reset does not count toward the observed advance.
             firstPosition = (seconds, time)
         } else if advance >= 0.75, elapsed >= 0.5 {
             result = .measured(.played)

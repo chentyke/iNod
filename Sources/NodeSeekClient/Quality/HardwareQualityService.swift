@@ -213,7 +213,6 @@ public actor HardwareQualityService {
         let blockCount = fileBytes / randomBlockBytes
         for index in 0..<operations {
             try Task.checkCancellation()
-            // A fixed permutation of 4 KiB-aligned positions, without repeating a position.
             let slot = (index * 4051 + 97) % blockCount
             try handle.seek(toOffset: UInt64(slot * randomBlockBytes))
             if let block { try handle.write(contentsOf: block) }

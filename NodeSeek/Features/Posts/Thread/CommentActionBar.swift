@@ -1,8 +1,6 @@
 import NodeSeekCore
 import SwiftUI
 
-/// The footer of a reply: its time on the left and a folded reaction dock on the right.
-/// The dock shows three colored dots until tapped, then opens into the full actions.
 struct CommentActionBar: View {
     let comment: ForumComment
     var date: Date?
@@ -20,8 +18,6 @@ struct CommentActionBar: View {
     let onReact: (CommentReaction) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The distance from the row's trailing edge to the card's edge. The dock shifts toward the card's edge
-    /// by part of it, so its side gap always matches its bottom gap, folded or open.
     var trailingInset: CGFloat = 0
     @State private var confirmsPin = false
     @State private var revealsItems = false
@@ -29,7 +25,6 @@ struct CommentActionBar: View {
     var body: some View {
         Group {
             if typeSize.isAccessibilitySize {
-                // Large text has no room for an opening dock, so every action lives in one menu.
                 VStack(alignment: .leading, spacing: 4) {
                     timestamp
                     Menu { reactionMenuItems; replyMenuItems } label: { foldedDock }
@@ -45,9 +40,6 @@ struct CommentActionBar: View {
                     Spacer(minLength: 0)
                 }
                 .frame(height: DockMetrics.foldedHeight)
-                // Overlaid on the row so opening the dock never changes the card's height. Folded, it sits
-                // `cardInset` from the side and bottom; open, it keeps `openMargin` from the side and the
-                // bottom and floats over the end of the text above.
                 .overlay(alignment: .trailing) {
                     dock.offset(x: trailingInset - (isExpanded ? DockMetrics.openMargin : DockMetrics.cardInset),
                                 y: isExpanded ? DockMetrics.openDrop : 0)
@@ -80,9 +72,7 @@ struct CommentActionBar: View {
         ZStack(alignment: .trailing) {
             if isExpanded {
                 openDock
-                    // While it fades out, a quick tap on the folding dock must not land on a vanishing action.
                     .allowsHitTesting(isExpanded)
-                    // The items reveal themselves; the dock only needs a quick fade on the way out.
                     .transition(.asymmetric(insertion: .identity,
                                             removal: .opacity.animation(.easeOut(duration: 0.12))))
                     .onAppear { revealsItems = true }
@@ -97,10 +87,8 @@ struct CommentActionBar: View {
                     .accessibilityActions { reactionMenuItems; replyMenuItems }
             }
         }
-        // Clip to the glass so every change happens inside it while the capsule grows from its trailing edge.
         .clipShape(.capsule)
         .glassEffect(.regular, in: .capsule)
-        // The folded dock is small; let taps just around it open it too.
         .contentShape(Rectangle().inset(by: -9))
         .gesture(TapGesture().onEnded { setExpanded(true) }, including: isExpanded ? .subviews : .all)
         .onHover { isInside in
@@ -128,7 +116,6 @@ struct CommentActionBar: View {
     }
 
     private var openDock: some View {
-        // Items reveal from the trailing edge, where the folded dots were, toward the leading edge.
         HStack(spacing: 0) {
             reactionButton(.upvote, symbol: comment.upvoted == true ? .inkUpvoted : .inkUpvote,
                            count: comment.upvoteCount, tint: .seekGreen, isSelected: comment.upvoted == true)
@@ -147,7 +134,6 @@ struct CommentActionBar: View {
                 .accessibilityLabel("回复")
                 .modifier(DockItemReveal(isShown: revealsItems, order: 1))
             Group {
-                // With nothing beyond a quote, the quote sits beside reply; otherwise it joins the rest under ⋯.
                 if canEdit || canPin {
                     Menu { moreMenuItems } label: { CommentToolButtonLabel(symbol: .inkReplyActions) }
                         .accessibilityLabel("更多回复操作")
@@ -188,7 +174,6 @@ struct CommentActionBar: View {
         moreMenuItems
     }
 
-    /// Everything past a plain reply. The open dock already has its own reply button, so its menu shows only these.
     @ViewBuilder private var moreMenuItems: some View {
         Button("引用回复", image: .inkQuoteReply) { setExpanded(false); onReply(true) }
         if canEdit { Button("编辑", image: .inkEditReply) { setExpanded(false); onEdit() } }
@@ -213,7 +198,6 @@ struct CommentActionBar: View {
     }
 }
 
-/// Fades and gently grows one opened-dock item into place, a beat after the item to its right.
 private struct DockItemReveal: ViewModifier {
     let isShown: Bool
     let order: Int

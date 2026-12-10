@@ -3,7 +3,6 @@ import SwiftUI
 struct SeekRowLabel: View {
     let title: String
     let symbol: ImageResource
-    /// Marks a row that leaves the app, in place of the chevron a navigation row gets.
     var opensExternally = false
 
     var body: some View {

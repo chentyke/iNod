@@ -1,7 +1,6 @@
 import NodeSeekCore
 import SwiftUI
 
-/// 官网 `> [!note]` 提示块：和引用一样靠左侧竖线区分，只有小图标带类型颜色；可收起的标题点一下展开。
 struct MarkdownCalloutView<Embedded: View>: View {
     let callout: MarkdownCallout
     var loadsBlocksOnScroll = false
@@ -23,7 +22,6 @@ struct MarkdownCalloutView<Embedded: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            // design-check: allow 提示块左侧 3 点宽的竖线，和引用块一致
             RoundedRectangle(cornerRadius: 2).fill(callout.kind.tint.opacity(0.5)).frame(width: 3)
             VStack(alignment: .leading, spacing: 10) {
                 if callout.folding == .none {

@@ -4,7 +4,6 @@ import SwiftUI
 
 enum StardustMetrics {
     static let cardPadding: CGFloat = 20
-    /// Trims font line-height air above the eyebrow label and below the rounded balance digits so visual top and bottom margins match.
     static let topGlyphTrim: CGFloat = 3
     static let bottomGlyphTrim: CGFloat = 7.5
     static let cardSpacing: CGFloat = 16

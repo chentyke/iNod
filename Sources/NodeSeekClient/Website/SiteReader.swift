@@ -16,8 +16,6 @@ final class SiteReader {
     var needsWebsite = false
     private(set) var authentication: AuthenticationSnapshot?
     private var operationID = UUID()
-    /// The address the page has just finished loading, until something reads it.
-    /// The sign-in check loads the default feed, so the first feed request needn't fetch it again.
     private var loadedDocument: URL?
     private static let firstDocument = NodeSeekRoute.feed(category: "", sort: .replyTime, page: 1).url
 
@@ -123,7 +121,6 @@ final class SiteReader {
                 if let networkError = ScriptNetworkError.urlError(for: message) { throw networkError }
                 if object["__needsWebsite"] as? Bool == true {
                     needsWebsite = true
-                    // A challenge page or a bare 403. A 403 that carries the site's own words keeps them.
                     if object["__status"] != nil || message.hasSuffix("(403)") || message.contains("需要完成验证") {
                         throw SiteError.verificationRequired
                     }
@@ -246,7 +243,6 @@ final class SiteReader {
         } catch WebPage.NavigationError.failedProvisionalNavigation(let underlying) {
             throw underlying
         }
-        // Read as soon as the document is parsed; advertisements and images must not hold up the native feed.
         for _ in 0..<60 {
             try Task.checkCancellation()
             guard operationID == operation else { throw CancellationError() }
@@ -263,12 +259,9 @@ final class SiteReader {
         throw SiteError.verificationRequired
     }
 
-    /// How long a request may go without an answer before the reader is told. Long enough for a slow
-    /// mobile network, short enough that a dead one doesn't leave a spinner running.
     static let requestTimeout: TimeInterval = 15
 }
 
-/// The page script's own words for a failed `fetch`, turned back into the URL errors they stand for.
 enum ScriptNetworkError {
     static let timedOut = "连接超时，请检查网络后重试。"
     static let offline = "网络未连接，请检查网络设置后重试。"

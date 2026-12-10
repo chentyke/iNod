@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Supplies the forum-specific blocks used by the shared Markdown renderer.
 struct ForumMarkdown: View {
     let markdown: String
     var spacing: CGFloat = 16

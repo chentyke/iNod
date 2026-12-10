@@ -2,7 +2,6 @@ import NodeSeekCore
 import NodeSeekClient
 import SwiftUI
 
-/// Long-press preview of a post: the opening floor, read from the same cache the thread uses.
 struct PostPreview: View {
     @Environment(AccountSession.self) private var account
     let post: PostSummary

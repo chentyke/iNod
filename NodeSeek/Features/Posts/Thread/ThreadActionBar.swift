@@ -56,7 +56,6 @@ struct ThreadActionBar: View {
                 Spacer(minLength: 0)
             }
 
-            // Move the glass and its symbols together, including when a quick tap reverses the animation.
             GlassEffectContainer(spacing: 4) {
                 HStack(spacing: 8) { readingActions }
             }
@@ -194,7 +193,6 @@ struct ThreadActionBar: View {
                 .padding(.horizontal, 16).padding(.top, 4)
                 .disabled(sending)
             }
-            // Keep the text and its glass on screen while the field moves with the keyboard.
             ZStack(alignment: .leading) {
                 TextField("", text: Binding(get: { draft.text }, set: { text in
                     guard isWriting, editor == nil, !sending else { return }

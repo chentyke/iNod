@@ -17,7 +17,6 @@ final class CommunitySectionViewTests: XCTestCase {
         XCTAssertTrue(recommendedTile.waitForExistence(timeout: 5))
         XCTAssertTrue(luckyTile.exists)
 
-        // Featured tiles sit side-by-side with equal width, matching top edge, and a 12pt gap.
         XCTAssertLessThanOrEqual(abs(recommendedTile.frame.width - luckyTile.frame.width), tolerance)
         XCTAssertLessThanOrEqual(abs(recommendedTile.frame.minY - luckyTile.frame.minY), tolerance)
         XCTAssertLessThanOrEqual(
@@ -27,7 +26,6 @@ final class CommunitySectionViewTests: XCTestCase {
         assertReadableColumn(in: app, elementIdentifier: "community-featured-tiles")
         attachScreenshot(of: app, named: "after-community-tools-light")
 
-        // 1. Recommended Reading (no non-functional category/sort/new-post bar)
         recommendedTile.tap()
         XCTAssertTrue(ForumFixture.title("推荐阅读", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["林风"].waitForExistence(timeout: 5))
@@ -35,7 +33,6 @@ final class CommunitySectionViewTests: XCTestCase {
         attachScreenshot(of: app, named: "after-recommended-light")
         popBack(to: "社区工具", in: app)
 
-        // 2. Member Search (direct UID jump + @username lookup while keeping back button visible)
         tapRow("community-row-member-search", in: app)
         XCTAssertTrue(ForumFixture.title("查找用户", in: app).waitForExistence(timeout: 5))
         let memberField = ForumFixture.element("member-search-field", in: app)
@@ -55,7 +52,6 @@ final class CommunitySectionViewTests: XCTestCase {
         attachScreenshot(of: app, named: "after-member-search-light")
         popBack(to: "社区工具", in: app)
 
-        // 3. Lucky Draw (labeled inputs, link import, deterministic drand reveal, winner rows)
         ForumFixture.element("community-tile-lucky", in: app).tap()
         XCTAssertTrue(ForumFixture.title("抽奖工具", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["中奖人数"].exists)
@@ -84,7 +80,6 @@ final class CommunitySectionViewTests: XCTestCase {
         attachScreenshot(of: app, named: "after-lucky-draw-light")
         popBack(to: "社区工具", in: app)
 
-        // 4. Rulings List & Ruling Detail Subpage
         tapRow("community-row-rulings", in: app)
         XCTAssertTrue(ForumFixture.title("管理记录", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(ForumFixture.element("rulings-search-field", in: app).exists)
@@ -109,7 +104,6 @@ final class CommunitySectionViewTests: XCTestCase {
         popBack(to: "管理记录", in: app)
         popBack(to: "社区工具", in: app)
 
-        // 5. Invitations (balance/shortfall states, alert confirmation, fixed-size copy capsule)
         tapRow("community-row-invitations", in: app)
         XCTAssertTrue(ForumFixture.title("邀请朋友", in: app).waitForExistence(timeout: 5))
         let buyCoin = ForumFixture.element("invitation-buy-coin", in: app)

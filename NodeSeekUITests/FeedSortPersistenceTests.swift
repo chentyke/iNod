@@ -13,7 +13,6 @@ final class FeedSortPersistenceTests: XCTestCase {
         XCTAssertTrue(newPosts.isSelected)
         app.buttons["完成"].tap()
 
-        // Relaunch without the fixture's per-launch sort, so the app reads the sort it saved.
         app.terminate()
         if let index = app.launchArguments.firstIndex(of: "-feed.sort") {
             app.launchArguments.removeSubrange(index...index + 1)
@@ -26,7 +25,6 @@ final class FeedSortPersistenceTests: XCTestCase {
         XCTAssertTrue(picker.buttons["新帖子"].isSelected, "The community feed should keep 新帖子 after a relaunch")
         XCTAssertFalse(picker.buttons["新评论"].isSelected)
 
-        // Leave the saved sort as other tests expect it.
         picker.buttons["新评论"].tap()
         XCTAssertTrue(picker.buttons["新评论"].isSelected)
     }

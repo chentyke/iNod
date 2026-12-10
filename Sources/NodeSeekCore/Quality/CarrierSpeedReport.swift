@@ -60,7 +60,6 @@ public protocol CarrierSpeedTesting: Sendable {
     func run(_ node: CarrierSpeedNode) -> AsyncStream<CarrierSpeedReport>
 }
 
-// MARK: - Samples
 
 public extension CarrierSpeedNode {
     /// Matches the public Taiyuan Unicom node without naming its address.
@@ -91,7 +90,6 @@ public extension CarrierSpeedReport {
 /// Plays a sample carrier test back with the live progress a real run would show.
 public struct SampleCarrierSpeedTester: CarrierSpeedTesting {
     public var scenario: QualitySampleScenario
-    /// Seconds per step; UI tests shorten it.
     public var pace: Double
     public init(scenario: QualitySampleScenario = .complete, pace: Double = 1) { self.scenario = scenario; self.pace = pace }
 

@@ -1,5 +1,4 @@
 #!/bin/bash
-# CI passes the project, destination and XCTest filters as individual arguments.
 set -eu -o pipefail
 
 bundle="$RUNNER_TEMP/$RESULTS"
@@ -13,7 +12,6 @@ else
     status=("${PIPESTATUS[@]}")
 fi
 
-# Only retry Xcode failures seen before any test case started. Preserve the first report.
 if (( status[1] != 0 )); then exit "${status[1]}"; fi
 if grep -q "^Test Case '" "$log"; then exit "${status[0]}"; fi
 case "${status[0]}" in

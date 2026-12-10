@@ -10,7 +10,6 @@ struct AccountIdentityHeader: View {
             AvatarView(name: user.name, url: user.avatarURL, size: 80)
             Text(user.name).font(.title.bold()).foregroundStyle(Color.seekInk)
             if isContributor {
-                // Side by side when the row has room; stacked on narrow widths and large text.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { memberNumber; ContributorLabel() }
                     VStack(spacing: 8) { memberNumber; ContributorLabel() }

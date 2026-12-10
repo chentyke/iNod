@@ -60,7 +60,6 @@ struct NodeSeekApp: App {
                 #if targetEnvironment(macCatalyst)
                 .environment(macToolbar)
                 .macWindowToolbar(macToolbar)
-                // Narrower than this, the feed's search bar and the thread's cards start to crowd.
                 .frame(minWidth: 400, minHeight: 560)
                 .modifier(MacUpdatePrompts(updater: updater))
                 .task(id: scenePhase.isPollingActive) {
@@ -71,14 +70,12 @@ struct NodeSeekApp: App {
         #if targetEnvironment(macCatalyst)
         .windowResizability(.contentMinSize)
         #endif
-        // One window is enough, and ⌘N starts a new post instead of opening another window.
         .commands {
             #if targetEnvironment(macCatalyst)
             CommandGroup(after: .appInfo) {
                 Button("检查更新…") { Task { await updater.check(manual: true) } }
                     .disabled(updater.busy || updater.prompt != nil)
             }
-            // The Mac has no in-page new post or reply buttons; their shortcuts follow the sidebar and toolbar.
             CommandGroup(replacing: .newItem) {
                 Button("发布帖子") { macToolbar.requestCompose() }
                     .keyboardShortcut("n", modifiers: .command)
@@ -99,7 +96,6 @@ struct NodeSeekApp: App {
 }
 
 #if targetEnvironment(macCatalyst)
-/// A menu bar command that runs the matching toolbar button, and is unavailable while no page shows one.
 private struct MacToolbarCommandButton: View {
     let model: MacToolbarModel
     let title: String

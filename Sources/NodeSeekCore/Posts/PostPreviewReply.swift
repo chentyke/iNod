@@ -21,7 +21,6 @@ public struct PostPreviewReply: Identifiable, Sendable {
         return previews
     }
 
-    /// A reply's own words: quoted floors and sticker codes are left out.
     private static func snippet(_ markdown: String) -> String {
         let lines = markdown.split(whereSeparator: \.isNewline).filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix(">") }
         return InlineContent.parse(lines.joined(separator: " "))

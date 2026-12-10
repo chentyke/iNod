@@ -12,7 +12,6 @@ public actor ForumImageLoader {
         case thumbnail
 
         fileprivate var maxPixels: Int {
-            // The 76-point NodeImage row needs at most 228 pixels at 3× scale.
             self == .thumbnail ? 240 : 1600
         }
     }

@@ -6,7 +6,6 @@ struct SeekPressStyle: ButtonStyle {
     }
 }
 
-/// Gently sinks a card while it is pressed.
 struct SeekCardPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

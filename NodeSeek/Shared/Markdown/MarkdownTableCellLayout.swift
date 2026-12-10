@@ -5,7 +5,6 @@ struct MarkdownTableCellLayout: Layout {
         let cell = subviews[0]
         let idealWidth = cell.sizeThatFits(.unspecified).width
         let width = max(76, min(idealWidth, proposal.width ?? 260, 260))
-        // Measure the wrapped height even when the grid asks for the ideal size.
         let height = cell.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
         return CGSize(width: width, height: height)
     }

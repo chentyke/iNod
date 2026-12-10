@@ -9,12 +9,10 @@ struct PostNavigationAction {
 
 extension EnvironmentValues {
     @Entry var openPost = PostNavigationAction { _ in }
-    /// Namespace the navigation stack zooms posts from; nil outside a `ForumNavigationStack`.
     @Entry var postTransitionNamespace: Namespace.ID? = nil
 }
 
 extension View {
-    /// Marks this view as the card a post zooms out of when it opens.
     func postTransitionSource(_ post: PostSummary) -> some View {
         modifier(PostTransitionSource(id: post.id))
     }

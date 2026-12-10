@@ -54,7 +54,6 @@ private struct TrailingLabelLayout: Layout {
         let textBaseline = text[.lastTextBaseline]
         let isSingleLine = text[.firstTextBaseline] == textBaseline
         let lineWidth = isSingleLine ? text.width : (lastLineWidth ?? .infinity)
-        // Keep the body wrapped at its original width and grow the bubble only if the label fits.
         let inlineWidth = max(text.width, lineWidth + 8 + label.width)
 
         if inlineWidth <= (proposal.width ?? .infinity), inlineWidth.isFinite {

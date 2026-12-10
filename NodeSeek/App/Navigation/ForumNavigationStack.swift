@@ -3,12 +3,10 @@ import NodeSeekClient
 import SwiftUI
 
 extension EnvironmentValues {
-    /// True inside a split detail column whose parent tab must keep its tab bar and sidebar visible.
     @Entry var keepsTabBarVisible = false
 }
 
 extension View {
-    /// Hides the root tab bar on a full-screen push while leaving an iPad split tab's bar visible.
     func hidesTabBarWhenPushed() -> some View {
         modifier(PushedTabBarVisibility())
     }
@@ -39,7 +37,6 @@ struct ForumNavigationStack<Content: View>: View {
     var body: some View {
         NavigationStack(path: activePath) {
             content()
-                // Restore the root tab bar after a pop, while letting destinations set their own visibility.
                 .toolbarVisibility(activePath.wrappedValue.isEmpty ? .visible : .automatic, for: .tabBar)
                 .background {
                     if restoresTabBarDuringZoom {
@@ -90,7 +87,6 @@ struct ForumNavigationStack<Content: View>: View {
         .environment(\.openURL,OpenURLAction { url in
             switch ForumLink.parse(url.absoluteString) {
             case .native(let destination): activePath.wrappedValue.append(destination); return .handled
-            // A page the app has no screen for opens in the reader's browser.
             case .website(let url): return .systemAction(url)
             case nil: return .systemAction
             }

@@ -6,7 +6,6 @@ import SwiftUI
 /// Globalping publishes the target and the results, so the test only runs after the reader confirms that,
 /// and the reader's own address is only ever filled in by tapping it.
 struct ReturnRouteView: View {
-    /// Addresses from the current report, offered as quick fills.
     var suggestions: [IPEgress] = []
     var tester: any ReturnRouteTesting = QualityServices.returnRoute
 
@@ -26,8 +25,6 @@ struct ReturnRouteView: View {
     var body: some View {
         List {
             targetSection
-            // The pill stands on its own between the target and the results. The top padding evens out the
-            // visual gaps: the footer above ends in descender space, the header below starts at its cap height.
             Section { actions.padding(.top, 6) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             resultSection
         }
@@ -36,12 +33,10 @@ struct ReturnRouteView: View {
         .onDisappear { task?.cancel() }
     }
 
-    // MARK: Target
 
     private var targetSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
-                // Long IPv6 addresses wrap rather than scroll out of sight.
                 TextField("IPv4 或 IPv6 地址", text: $text, axis: .vertical)
                     .lineLimit(1...3)
                     .font(.body.monospacedDigit()).foregroundStyle(Color.seekInk)
@@ -77,7 +72,6 @@ struct ReturnRouteView: View {
         }
     }
 
-    // MARK: Start and cancel
 
     @ViewBuilder private var actions: some View {
         if task != nil {
@@ -86,10 +80,8 @@ struct ReturnRouteView: View {
                 .accessibilityIdentifier("returnRoute.cancel")
         } else {
             Button(routes == nil ? "开始测试" : "重新测试", image: .inkStartTest) { editing = false; confirming = true }
-                // Once results are in they are the point of the page; running again is the quieter choice.
                 .buttonStyle(.seekPill(primary: routes == nil)).disabled(target == nil)
                 .accessibilityIdentifier("returnRoute.start")
-                // Anchored to the button, so the question appears where the reader tapped.
                 .confirmationDialog("公开测试这个地址？", isPresented: $confirming, titleVisibility: .visible, presenting: target) { target in
                     Button("公开并开始测试") { start(target) }
                     Button("取消", role: .cancel) {}
@@ -111,7 +103,6 @@ struct ReturnRouteView: View {
         }
     }
 
-    // MARK: Results
 
     private var resultSection: some View {
         Section {
@@ -152,7 +143,6 @@ private struct ReturnRouteRow: View {
                 }
             }
         } else {
-            // The shared wording for `.unavailable` names a lookup service; here it means no probe answered.
             let status = route.result.status
             QualityRow(title: route.carrier.title, subtitle: status.issueDetail, status: .measured) {
                 HStack(spacing: 6) {
@@ -164,7 +154,6 @@ private struct ReturnRouteRow: View {
     }
 }
 
-/// The hops from one carrier's probe to the target, in the same style as the outbound traces.
 struct ReturnRouteTraceView: View {
     let route: ReturnRoute
     let trace: ReturnRoute.Trace

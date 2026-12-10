@@ -1,6 +1,5 @@
 import Foundation
 
-// Streaming sample checks, as the UI sees them. The live service lives in NodeSeekClient; the screen only uses these.
 
 public enum StreamingPlatform: String, CaseIterable, Codable, Sendable, Identifiable {
     case netflix, disneyPlus, primeVideo, youTube, tikTok
@@ -138,7 +137,6 @@ public extension YouTubeRegionRule {
     }
 }
 
-// MARK: - Samples
 
 /// Plays mixed sample results back for offline UI work and tests. Titles are the live service's samples.
 public struct SampleStreamingChecker: StreamingChecking {

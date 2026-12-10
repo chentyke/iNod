@@ -145,7 +145,6 @@ final class ThreadHistoryTests: XCTestCase {
         for _ in 0..<14 {
             let exists = card.exists
             if exists, card.isHittable { return true }
-            // Use the card's frame and avoid overshooting it when the previous page appears.
             let distance = exists ? card.frame.midY - frame.midY : -limit
             let step = min(max(distance, -limit), limit)
             let destination = start.withOffset(CGVector(dx: 0, dy: -step))

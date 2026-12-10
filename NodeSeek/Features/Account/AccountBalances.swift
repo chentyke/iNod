@@ -7,7 +7,6 @@ enum AccountBalanceMetrics {
     static let stackedTileSpacing: CGFloat = 10
     static let tileCornerRadius: CGFloat = 16
     static let tileHorizontalPadding: CGFloat = 14
-    /// Trims font line-height air above the label and descender space below the rounded digits.
     static let tileTopGlyphTrim: CGFloat = 1
     static let tileBottomGlyphTrim: CGFloat = 6
     static let tileValueSpacing: CGFloat = 8

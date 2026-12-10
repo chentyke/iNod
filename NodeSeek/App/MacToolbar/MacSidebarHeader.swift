@@ -1,11 +1,8 @@
 #if targetEnvironment(macCatalyst)
 import SwiftUI
 
-/// The head of the Mac sidebar: New Post, then the community feed's search and category.
-/// On a desktop these sit beside the tabs they serve instead of taking a row above the list.
 struct MacSidebarHeader: View {
     let model: MacToolbarModel
-    /// Brings the community feed forward before a control acts on it, since the sidebar shows on every tab.
     let showFeed: () -> Void
 
     var body: some View {
@@ -16,7 +13,6 @@ struct MacSidebarHeader: View {
             } label: {
                 Label("发布帖子", image: .inkComposePost)
             }
-            // Outlined, so it doesn't stack a second dark block on the selected tab below it.
             .buttonStyle(.seekPill(primary: false))
 
             ForEach(model.items(in: .sidebar)) { item in
@@ -34,7 +30,6 @@ struct MacSidebarHeader: View {
     }
 }
 
-/// Shared look for the sidebar's field and menu: the outlined capsule of the New Post button, a little shorter.
 private struct MacSidebarCapsule: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -50,7 +45,6 @@ private struct MacSidebarCapsule: ViewModifier {
 private struct MacSidebarSearchField: View {
     let item: MacToolbarItem
     let prompt: String
-    /// The feed's query, which the field follows whenever the reader isn't typing in it.
     let text: String
     let showFeed: () -> Void
     @State private var draft = ""

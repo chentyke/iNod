@@ -21,7 +21,6 @@ final class OfflineNavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["打开设置"].exists)
         #endif
 
-        // Retrying while still offline brings the same explanation back, not an empty page.
         let retry = app.buttons["重试"]
         XCTAssertTrue(retry.isHittable)
         retry.tap()
@@ -64,7 +63,6 @@ final class OfflineNavigationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["查找用户"].exists)
     }
 
-    /// The system's own error text, such as "NSURLErrorDomain 错误 -1009", must never reach the reader.
     private func assertNoSystemErrorText(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let raw = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'ErrorDomain' OR label CONTAINS '未能完成操作'"))
         XCTAssertEqual(raw.count, 0, "Raw system error text is on screen", file: file, line: line)

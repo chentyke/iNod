@@ -1,6 +1,5 @@
 import XCTest
 
-/// The carrier speed page, driven by sample data so it runs offline.
 @MainActor
 final class CarrierSpeedViewTests: XCTestCase {
     private func open(_ tool: String, sample: String = "complete", pace: String = "0.05") -> XCUIApplication {
@@ -32,7 +31,6 @@ final class CarrierSpeedViewTests: XCTestCase {
 
     func testCarrierSpeedRunsToAResult() {
         let app = openCarrierSpeed()
-        // Carriers without a verified node are named in the footer rather than shown as dead rows.
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '电信和移动节点验证后加入'")).firstMatch.exists)
         app.buttons["carrierSpeed.start"].tap()
 

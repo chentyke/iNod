@@ -1,5 +1,4 @@
 enum SiteScripts {
-    // Selectors and fields read from the live NodeSeek website on 2026-10-15.
     static func feed(includeBlocked: Bool = false) -> String {
         #"""
         const includeBlocked = \#(includeBlocked);
@@ -119,7 +118,6 @@ enum SiteScripts {
     });
     """#
 
-    // Parse the server-rendered document without running its scripts, images, or ads.
     static func document(_ extraction: String, checkingPostAccess: Bool = false) -> String {
         #"""
         try {
@@ -153,7 +151,6 @@ enum SiteScripts {
         """#
     }
 
-    /// Reads the document the page has just loaded, in the same shape as `document(_:)`.
     static func loadedDocument(_ extraction: String) -> String {
         #"""
         try {

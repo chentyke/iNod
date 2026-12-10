@@ -1,7 +1,5 @@
 import Foundation
 
-/// Sample results for building and testing the UI before the detection services land.
-/// Addresses come from the documentation ranges (RFC 5737, RFC 3849), so nothing real leaks into screenshots.
 public enum QualitySampleScenario: String, Sendable, CaseIterable {
     /// Everything measured, Wi‑Fi, both address families.
     case complete
@@ -123,7 +121,6 @@ public extension DeviceBenchmarkReport {
 /// Plays a sample report back step by step, with the live progress a real run would show.
 public struct SampleNetworkQualityTester: NetworkQualityTesting {
     public var scenario: QualitySampleScenario
-    /// Seconds per step; UI tests shorten it.
     public var pace: Double
     public init(scenario: QualitySampleScenario = .complete, pace: Double = 1) { self.scenario = scenario; self.pace = pace }
 
@@ -220,7 +217,6 @@ public struct SampleDeviceBenchmark: DeviceBenchmarking {
 }
 
 extension NetworkQualityReport {
-    /// Copies one step's result from `other`.
     mutating func set(_ step: NetworkQualityStep, from other: NetworkQualityReport) {
         switch step {
         case .speed: speed = other.speed

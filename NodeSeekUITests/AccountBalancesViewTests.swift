@@ -36,7 +36,6 @@ final class AccountBalancesViewTests: XCTestCase {
         XCTAssertTrue(progressValue.contains("Lv 2"), "Expected Lv 2 in progress value, got: \(progressValue)")
         XCTAssertTrue(progressValue.contains("270"), "Expected remaining 270 in progress value, got: \(progressValue)")
 
-        // Both tiles share equal width, sit side-by-side at the same Y, and have a 12pt gap.
         XCTAssertLessThanOrEqual(abs(chickenTile.frame.width - stardustTile.frame.width), tolerance)
         XCTAssertLessThanOrEqual(abs(chickenTile.frame.minY - stardustTile.frame.minY), tolerance)
         XCTAssertLessThanOrEqual(abs((stardustTile.frame.minX - chickenTile.frame.maxX) - 12 * ForumFixture.pointScale), tolerance)

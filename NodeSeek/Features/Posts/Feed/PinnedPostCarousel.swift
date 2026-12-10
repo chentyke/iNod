@@ -83,7 +83,6 @@ struct PinnedPostCarousel<Card: View>: View {
                             .id(page.id)
                     }
                 }
-                // Every card takes the tallest card's height, so swiping never changes the carousel's height.
                 .fixedSize(horizontal: false, vertical: true)
                 .scrollTargetLayout()
             }
@@ -92,7 +91,6 @@ struct PinnedPostCarousel<Card: View>: View {
             .safeAreaPadding(.horizontal, 16)
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
             #if targetEnvironment(macCatalyst)
-            // Start one card past the leading copy, even while the window is being laid out.
             .defaultScrollAnchor(UnitPoint(x: 1 / CGFloat(max(1, pages.count - 1)), y: 0.5), for: .initialOffset)
             #endif
             .scrollPosition($position, anchor: .center)
@@ -166,7 +164,6 @@ struct PinnedPostCarousel<Card: View>: View {
                 }
             }
             .transaction { $0.animation = nil }
-            // Match the top inset of the next list card below the indicators.
             .padding(.top, PostRow.listVerticalInset)
         }
         .onScrollVisibilityChange { isVisible = $0 }
@@ -244,7 +241,6 @@ struct PinnedPostCarousel<Card: View>: View {
         deadline = nil
         scrollStartedAt = nil
         if page.isCopy || needsCentering {
-            // A centered copy can jump to its identical original without a visible change.
             moveWithoutAnimation(to: .post(page.postID))
         }
     }

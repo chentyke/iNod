@@ -23,7 +23,6 @@ struct InboxPages: View {
             .clipped()
             .gesture(PageSwipe(direction: swipeDirection, onMove: { distance in
                 guard !reduceMotion else { return }
-                // Leave room for the unread row's short swipe action before moving the page.
                 let rowAllowance = selection == .activity && hasUnreadNotices ? PageSwipe.minimumDistance : 0
                 dragDistance = min(max(0, distance - rowAllowance), width)
             }) { completed in

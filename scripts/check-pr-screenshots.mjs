@@ -1,5 +1,4 @@
 // Fails a pull request that changes the app's interface without screenshots in its description.
-// Usage: PR_BODY=... node scripts/check-pr-screenshots.mjs <base-ref> [head-ref]
 //
 // Interface changes are edits to Swift files under NodeSeek/ beyond comments and blank lines. The "截图或录屏"
 // section must embed at least one uploaded image or video; saying the screenshots were checked locally does not count.

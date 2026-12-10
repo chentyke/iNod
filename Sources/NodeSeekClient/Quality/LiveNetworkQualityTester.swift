@@ -275,7 +275,6 @@ extension LiveNetworkQualityTester {
                 return report
             }
             let fresh = await QualityIPDetailsService(send: send).run(for: report).map(profile)
-            // A retry keeps lookups that already answered for the same address family.
             let past = Dictionary((previous?.ipDetails.value ?? []).map { ($0.family, $0) }, uniquingKeysWith: { first, _ in first })
             report.ipDetails = .measured(fresh.map { profile in
                 guard let old = past[profile.family] else { return profile }

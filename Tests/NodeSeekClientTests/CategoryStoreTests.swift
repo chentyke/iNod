@@ -24,7 +24,6 @@ struct CategoryStoreTests {
         #expect(categories.items.map(\.id) == ["", "daily"])
         #expect(authenticationReads == 1)
 
-        // The viewer is known, but the background WebKit login check needs refreshing.
         website.observe(snapshot)
         await categories.refresh()
         #expect(authenticationReads == 1)

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A small green capsule beside the member number for people credited in `contributors.json`.
 struct ContributorLabel: View {
     static let title = "iNod 贡献者"
 

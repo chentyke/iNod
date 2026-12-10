@@ -2,7 +2,6 @@ import NodeSeekClient
 import NodeSeekCore
 import SwiftUI
 
-/// Speed tests against carrier nodes, one card per node that has been checked to work.
 struct CarrierSpeedView: View {
     @State private var run: CarrierSpeedRun
     @State private var monitor = CurrentNetworkMonitor()
@@ -25,7 +24,6 @@ struct CarrierSpeedView: View {
         }
         .seekGroupedList()
         .navigationTitle("运营商测速").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
-        // Leaving the page stops the test, so it never keeps using data out of sight.
         .onDisappear { run.cancel() }
         .onChange(of: run.runningID) { old, new in
             if old != nil, new == nil { AccessibilityNotification.Announcement("测速结束").post() }
@@ -35,7 +33,6 @@ struct CarrierSpeedView: View {
     private static let footer = "下载、上传和延迟都在所选节点上测得，与网络检测的 Cloudflare 测速分开。电信和移动节点验证后加入。"
 }
 
-// MARK: - Card
 
 private struct CarrierSpeedCard: View {
     let node: CarrierSpeedNode
@@ -54,12 +51,10 @@ private struct CarrierSpeedCard: View {
             else if let report { finished(report) }
             else { idle }
         }
-        // Same trim as the network check header: text leading adds about 2 points above the first line.
         .padding(.top, 6).padding(.bottom, 8)
         .animation(.snappy(duration: 0.25), value: isRunning)
     }
 
-    // Before a run: which node, who runs it, and what it costs on this network.
     private var idle: some View {
         Group {
             HStack(spacing: 12) {
@@ -85,7 +80,6 @@ private struct CarrierSpeedCard: View {
         return parts.joined(separator: "，") + "。"
     }
 
-    // During a run: the direction under way, its live figure, progress and the way out.
     private var running: some View {
         let progress: QualityProgress? = if case .running(let progress) = report?.speed { progress } else { nil }
         let stage = progress?.stage
@@ -119,7 +113,6 @@ private struct CarrierSpeedCard: View {
         switch stage { case .download: "下载"; case .upload: "上传"; default: "延迟" }
     }
 
-    // After a run: both directions, the latency line, what did not finish and why, then the quieter way to run again.
     private func finished(_ report: CarrierSpeedReport) -> some View {
         let speed = report.speed.value
         return Group {
@@ -147,7 +140,6 @@ private struct CarrierSpeedCard: View {
             }
             .accessibilityElement(children: .combine)
             Button("重新测速", image: .inkRepeatTest, action: start)
-                // With results on screen, running again is the quieter choice.
                 .buttonStyle(.seekPill(primary: speed == nil)).disabled(!canStart)
                 .accessibilityIdentifier("carrierSpeed.restart")
         }
@@ -158,7 +150,6 @@ private struct CarrierSpeedCard: View {
         QualityFigure(title: speed.uploadIsEstimate == true ? "上传（估计）" : "上传", value: speed.uploadMbps, unit: "Mbps")
     }
 
-    /// "上传未测得：超时" for each direction without a figure.
     private func missing(_ speed: SpeedMeasurement) -> [String] {
         let directions = [("下载", speed.downloadMbps), ("上传", speed.uploadMbps), ("延迟", speed.latencyMs)]
         return directions.compactMap { direction, value in
@@ -178,7 +169,6 @@ private struct CarrierSpeedCard: View {
     }
 
     private func context(_ report: CarrierSpeedReport) -> String {
-        // The figures replace the title, so the node is named here.
         var parts = ["\(node.provider) \(name)", report.network.kind.title]
         if let bytes = report.speed.value?.bytesTransferred, bytes > 0 { parts.append("用了 \(QualityFormat.bytes(bytes))") }
         parts.append(report.startedAt.formatted(date: .omitted, time: .shortened))
@@ -186,9 +176,7 @@ private struct CarrierSpeedCard: View {
     }
 }
 
-// MARK: - Run
 
-/// Drives the carrier speed page. One node runs at a time so tests do not share the line.
 @MainActor @Observable
 final class CarrierSpeedRun {
     private(set) var reports: [CarrierSpeedNode.ID: CarrierSpeedReport]
@@ -213,7 +201,6 @@ final class CarrierSpeedRun {
                 self.reports[node.id] = snapshot
             }
             guard let self, !Task.isCancelled else { return }
-            // A stream that ends early leaves the run unfinished; treat it like a cancel so nothing spins forever.
             if let report = self.reports[node.id], !report.isFinished { self.reports[node.id] = report.cancellingUnfinished() }
             self.runningID = nil
         }

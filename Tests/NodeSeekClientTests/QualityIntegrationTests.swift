@@ -50,7 +50,6 @@ struct QualityIntegrationTests {
     @Test func retryPreservesLatencyWhenEverySubtestNeedsAnotherAttempt() async throws {
         let first = tester { request, _ in
             if request.url?.query?.split(separator: "&").contains("bytes=0") == true {
-                // Different nodes make a latency median possible without a comparable jitter sample.
                 return .init(node: UUID().uuidString, requestToFirstByte: 0.025)
             }
             return .init(statusCode: 429)
@@ -173,7 +172,6 @@ struct QualityIntegrationTests {
     @Test func ipDetailsMapTypesAndKeepEarlierAnswersOnRetry() async throws {
         var previous = NodeSeekCore.NetworkQualityReport.sample(.partialFailure)
         let address = try #require(previous.ipv4.value?.address)
-        // First pass: RIPEstat answers, IPQuery is rate limited.
         let first = await LiveNetworkQualityTester.measureAdvanced(.ipDetails, in: previous, previous: nil) { request, _ in
             if request.url?.host() == "stat.ripe.net" {
                 return .init(body: Data(#"{"status":"ok","data":{"asns":["64496"],"prefix":"198.51.100.0/24"}}"#.utf8))
@@ -186,7 +184,6 @@ struct QualityIntegrationTests {
         #expect(profile.usage.result == .failed(.init(.rateLimited)))
         #expect(first.retryableSteps.contains(.ipDetails))
 
-        // Retry: RIPEstat now fails, IPQuery answers. The earlier route stays.
         previous = first
         let retried = await LiveNetworkQualityTester.measureAdvanced(.ipDetails, in: first.resetting([.ipDetails]), previous: previous) { request, _ in
             if request.url?.host() == "api.ipquery.io" {

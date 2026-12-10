@@ -25,7 +25,6 @@ final class AccountSettingsViewTests: XCTestCase {
         assertReadableColumn(in: app, elementIdentifier: "account-settings-identity-card")
         attachScreenshot(of: app, named: "account-settings-after-light")
 
-        // 1. Profile Editor (edit + Markdown preview)
         tapRow("settings-row-profile", in: app)
         XCTAssertTrue(ForumFixture.title("编辑资料", in: app).waitForExistence(timeout: 5))
         let modePicker = ForumFixture.element("profile-editor-mode-picker", in: app)
@@ -34,7 +33,6 @@ final class AccountSettingsViewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["热爱开源与网络技术"].waitForExistence(timeout: 5))
         popBack(to: "账号设置", in: app)
 
-        // 2. Avatar Editor
         tapRow("settings-row-avatar", in: app)
         XCTAssertTrue(ForumFixture.title("修改头像", in: app).waitForExistence(timeout: 5))
         let avatarPreview = ForumFixture.element("avatar-editor-preview", in: app)
@@ -43,7 +41,6 @@ final class AccountSettingsViewTests: XCTestCase {
         XCTAssertTrue(ForumFixture.element("avatar-pick-button", in: app).exists)
         popBack(to: "账号设置", in: app)
 
-        // 3. Account Security & its verification subpages
         tapRow("settings-row-security", in: app)
         XCTAssertTrue(ForumFixture.title("登录与安全", in: app).waitForExistence(timeout: 5))
         let twoFactorRow = ForumFixture.element("security-row-2fa", in: app)
@@ -82,7 +79,6 @@ final class AccountSettingsViewTests: XCTestCase {
         popBack(to: "登录与安全", in: app)
         popBack(to: "账号设置", in: app)
 
-        // 4. Homepage Settings
         tapRow("settings-row-homepage", in: app)
         XCTAssertTrue(ForumFixture.title("首页版块", in: app).waitForExistence(timeout: 5))
         let saveHomepage = ForumFixture.element("homepage-save-button", in: app)
@@ -98,7 +94,6 @@ final class AccountSettingsViewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["首页版块设置已同步到 NodeSeek。"].waitForExistence(timeout: 5))
         popBack(to: "账号设置", in: app)
 
-        // 5. Blocked Members
         tapRow("settings-row-blocks", in: app)
         XCTAssertTrue(ForumFixture.title("屏蔽用户", in: app).waitForExistence(timeout: 5))
         let unblockButton = ForumFixture.element("unblock-member-9900088", in: app)
@@ -110,7 +105,6 @@ final class AccountSettingsViewTests: XCTestCase {
         unblockAlert.buttons["取消"].tap()
         popBack(to: "账号设置", in: app)
 
-        // 6. Website Preferences & Sign Out Confirmation
         tapRow("settings-row-website-preferences", in: app)
         XCTAssertTrue(ForumFixture.title("官网显示设置", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(ForumFixture.element("website-css-editor", in: app).waitForExistence(timeout: 5))
@@ -247,7 +241,6 @@ final class AccountSettingsViewTests: XCTestCase {
         XCTAssertTrue(myTab.waitForExistence(timeout: 8))
         myTab.tap()
 
-        // Wait for the signed-in identity header before checking whether "账号设置" needs a scroll.
         XCTAssertTrue(app.staticTexts["测试用户"].waitForExistence(timeout: 5))
         let settings = app.buttons["账号设置"].firstMatch
         for _ in 0..<3 where !(settings.exists && settings.isHittable) {

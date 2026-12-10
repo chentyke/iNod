@@ -1,8 +1,6 @@
 import NodeSeekCore
 import SwiftUI
 
-/// The hops on the way to one carrier's test node. A hop that never answered is listed in its place,
-/// and the hops after it still show.
 struct RouteTraceView: View {
     let trace: RouteTrace
 

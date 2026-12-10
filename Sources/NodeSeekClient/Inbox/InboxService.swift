@@ -248,7 +248,6 @@ public final class InboxService {
             try checkRead(started, since: lastChange())
             apply(value)
         } catch is CancellationError {
-            // A write can invalidate a request while the page is still waiting for it.
             try checkRead(started, since: session)
             let retry = changes
             let value = try await fetch()

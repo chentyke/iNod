@@ -18,7 +18,6 @@ struct TelegramSettingsView: View {
     @State private var isLoading = false
     @State private var isUnbinding = false
     @State private var confirmsUnbind = false
-    /// Set when the reader leaves for the website, so the binding is read again when they come back.
     @State private var awaitsWebsite = false
 
     private var isBusy: Bool {

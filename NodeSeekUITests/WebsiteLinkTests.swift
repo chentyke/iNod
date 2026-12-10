@@ -1,7 +1,6 @@
 import Network
 import XCTest
 
-/// "在官网查看" and the other website rows open the reader's browser, not a page inside the app.
 @MainActor
 final class WebsiteLinkTests: XCTestCase {
     private let browser: XCUIApplication = {
@@ -46,7 +45,6 @@ final class WebsiteLinkTests: XCTestCase {
         }
         listener.start(queue: queue)
         wait(for: [ready], timeout: 5)
-        // Let Safari finish its first launch before iNod hands it a link.
         browser.launch()
         return (String(try XCTUnwrap(listener.port?.rawValue)), opened)
     }
@@ -102,7 +100,6 @@ final class WebsiteLinkTests: XCTestCase {
 
     private func assertBrowserOpened(_ opened: XCTestExpectation, over app: XCUIApplication,
                                      file: StaticString = #filePath, line: UInt = #line) {
-        // The server saw Safari request the exact target passed by iNod.
         wait(for: [opened], timeout: 30)
         app.activate()
         XCTAssertFalse(ForumFixture.title("NodeSeek 官网", in: app).exists, "The website opened inside the app", file: file, line: line)

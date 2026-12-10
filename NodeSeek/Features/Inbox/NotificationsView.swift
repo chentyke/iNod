@@ -20,7 +20,6 @@ struct NotificationsView: View {
                 if let desktopTab {
                     desktopContent(tab: desktopTab, userID: user.id)
                 } else {
-                    // Give the list's refresh control room below the fixed header.
                     VStack(spacing: 0) {
                         header(userID: user.id)
                         InboxPages(userID: user.id, hasUnreadNotices: hasUnread(.activity), selection: $selection)

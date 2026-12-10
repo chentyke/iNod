@@ -32,7 +32,6 @@ enum QualityServices {
     }
 }
 
-/// The connection the phone would test on right now, shown before a run starts.
 @MainActor @Observable
 final class CurrentNetworkMonitor {
     private(set) var context = NetworkContext(kind: .other)

@@ -10,7 +10,6 @@ struct DeviceBenchmarkView: View {
 
     var body: some View {
         List {
-            // Same trim as the network check's header: equal glyph-to-edge space top and bottom.
             Section { header.padding(.top, 6).padding(.bottom, 8) }
             resultSections
             if !run.history.isEmpty { historySection }
@@ -28,7 +27,6 @@ struct DeviceBenchmarkView: View {
         }
     }
 
-    // MARK: Header
 
     @ViewBuilder private var header: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -122,11 +120,9 @@ struct DeviceBenchmarkView: View {
          report.startedAt.formatted(date: .omitted, time: .shortened)].compactMap { $0 }.joined(separator: "，")
     }
 
-    // MARK: Results
 
     @ViewBuilder private var resultSections: some View {
         let report = run.report
-        // Once both scores are in, the header shows them; the rows stay only while they have a state to report.
         if report?.cpuSingle.value == nil || report?.cpuMulti.value == nil {
             Section("CPU") {
                 cpuRow("单核", report?.cpuSingle)
@@ -167,7 +163,6 @@ struct DeviceBenchmarkView: View {
     private static func mbps(_ value: Double) -> String { value.formatted(.number.grouping(.never).precision(.fractionLength(value >= 100 ? 0 : 1))) + " MB/s" }
     private static func count(_ value: Int) -> String { value.formatted(.number.grouping(.never)) }
 
-    // MARK: History
 
     private var historySection: some View {
         Section {

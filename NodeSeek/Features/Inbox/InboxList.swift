@@ -21,7 +21,6 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
             leadingContent
             if let items, !items.isEmpty {
                 if let error {
-                    // Keep what's already listed and note the failure above it.
                     Section {
                         LoadFailureBanner(failure: error, isRetrying: isBusy) { Task { await reload() } }
                             .listRowInsets(EdgeInsets())
@@ -33,7 +32,6 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparatorTint(.seekHairline)
             } else {
-                // Keep the list scrollable when neither a search field nor inbox rows are visible.
                 Color.clear
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)

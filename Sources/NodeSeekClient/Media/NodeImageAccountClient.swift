@@ -48,7 +48,6 @@ struct NodeImageAccountClient {
         if let session {
             self.session = session
         } else {
-            // A fresh, in-memory cookie jar carries only this NodeImage authorization.
             let configuration = URLSessionConfiguration.ephemeral
             configuration.urlCache = nil
             configuration.httpCookieAcceptPolicy = .onlyFromMainDocumentDomain

@@ -1,5 +1,4 @@
 // Checks the app's SwiftUI code against the rules in docs/DESIGN.md that can be read from source.
-// Usage: node scripts/check-design.mjs [directory]   (defaults to NodeSeek/)
 //
 // A line that breaks a rule on purpose carries `// design-check: allow <reason>` on the same line
 // or the line above. The reason is required.
@@ -10,11 +9,8 @@ import { join, relative } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const target = join(root, process.argv[2] ?? "NodeSeek");
 
-// Colors that carry meaning (status, emphasis). Neutral ink, card, tray and hairline colors are fine anywhere.
 const statusColor = String.raw`(?:Color\.)?\.?(?:seekGreen|red|orange|blue|green|purple|yellow|pink|mint|teal|indigo|cyan|brown|accentColor|tint)\b`;
 
-/// The highest opacity a color could take, read from the `.opacity(...)` right after it.
-/// Without one the color is drawn at full strength; `.opacity(isOn ? 0.8 : 0.3)` counts as 0.8.
 function strongest(afterColor) {
     const opacity = afterColor.match(/^\s*\.opacity\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)/);
     if (!opacity) return 1;
@@ -30,7 +26,6 @@ function usesColorGradient(line) {
         || /Color\.(?!black\b|white\b|clear\b)\w+|\w+\.gradient\b/.test(line));
 }
 
-// Scan direct color arguments across line breaks, including simple trailing closures.
 // Code review still covers colors computed elsewhere or supplied through variables.
 const fills = new RegExp(String.raw`\.(?:fill\s*\(|background\s*[(\{])\s*${statusColor}`, "g");
 const strokes = new RegExp(String.raw`\.(?:stroke|strokeBorder)\s*\(\s*${statusColor}`, "g");
@@ -62,7 +57,6 @@ for (const file of swiftFiles(target)) {
     });
     for (const match of code.matchAll(fills)) {
         const before = code.slice(0, match.index);
-        // Dots are small by nature; the rule is about tinted cards, rows and blocks.
         if (match[0].startsWith(".fill") && /\bCircle\(\)\s*$/.test(before)) continue;
         if (strongest(code.slice(match.index + match[0].length)) >= 0.15) {
             report(before.split("\n").length - 1, "tinted-fill", "颜色克制：状态色的填充或背景不透明度低于 0.15");

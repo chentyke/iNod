@@ -25,7 +25,6 @@ CATALOG = ROOT / "NodeSeek/Assets.xcassets/InkIcons"
 PREVIEW = ROOT / "build/icon-preview/index.html"
 NS = "{http://www.w3.org/2000/svg}"
 CONTENTS = '{"symbols":[{"filename":"symbol.svg","idiom":"universal"}],"info":{"author":"xcode","version":1}}\n'
-# One hundred template units span the cap height. All three scales share an optical center.
 SCALES = {"S": (495, 5.3), "M": (795, 6.6), "L": (1095, 7.5)}
 
 
@@ -133,7 +132,6 @@ def preview(icons):
         icon = icons[name]
         drawing = icon.variants.get(size, icon.drawing)
         scale = SCALES[size][1]
-        # Match the symbol guides to a system font's approximate cap height.
         units_per_em = 100 / (0.71 * scale)
         left, _, right, _ = drawing.bounds
         width = right - left + 6 / scale

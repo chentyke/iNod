@@ -49,7 +49,6 @@ public extension NetworkQualityReport {
                         ([value.tagsTitle] + [value.scoreTitle].compactMap { $0 }).joined(separator: "，") + "（\(profile.usage.source)）"
                     } else { line(profile.usage.result.status) ?? "" }
                     let route: String = if let value = profile.route.result.value {
-                        // A prefix narrows the address down further than the masked form, so only the network is shared.
                         value.prefix == nil ? "未见 BGP 公告"
                             : ([hidingAddresses ? nil : value.prefix, value.originsTitle].compactMap { $0 }.joined(separator: "，"))
                     } else { line(profile.route.result.status) ?? "" }

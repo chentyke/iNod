@@ -1,7 +1,6 @@
 import XCTest
 import UIKit
 
-/// A forum, signed out unless a test asks otherwise, with one feed page and one thread, served offline through `NODESEEK_UI_TEST_WEBSITE`.
 enum ForumFixture {
     static let threadTitle = "周末的读书计划"
     static let threadID = 123
@@ -10,8 +9,6 @@ enum ForumFixture {
     static let peerName = "读者"
     private static let timestamp = "2025-01-04T12:00:00.000Z"
 
-    /// Launches the app on the fixture's feed, in dark mode when `dark` is set,
-    /// signed in as the thread's author when `signedInAsAuthor` is set.
     @MainActor static func launch(dark: Bool = false, opensThread: Bool = false, opensSidebar: Bool = false,
                                   opensConversation: Bool = false, signedInAsAuthor: Bool = false,
                                   authorID: Int = 101, openingMarkdown: String = "周六下午两点开始读书。",
@@ -52,7 +49,6 @@ enum ForumFixture {
         return app
     }
 
-    /// Launches the app signed in and opens the fixture's private conversation.
     @MainActor static func launchConversation(dark: Bool = false) -> XCUIApplication {
         #if targetEnvironment(macCatalyst)
         let app = launch(dark: dark, opensConversation: true, signedInAsAuthor: true)
@@ -81,7 +77,6 @@ enum ForumFixture {
         #endif
     }
 
-    /// A root tab. iPhone shows it in a tab bar, iPad in its adaptable tab bar or sidebar, and the Mac in a sidebar.
     @MainActor static func tab(_ name: String, in app: XCUIApplication) -> XCUIElement {
         let label = NSPredicate(format: "label == %@", name)
         #if targetEnvironment(macCatalyst)
@@ -132,8 +127,6 @@ enum ForumFixture {
         XCTAssertEqual(listFrame.maxX - rowFrame.maxX, sideGap, accuracy: tolerance, file: file, line: line)
     }
 
-    /// How far apart the darkest and lightest parts of an image are, from 0 (one flat colour) to 1 (black on white).
-    /// It skips the darkest and lightest 1% of pixels, so stray specks don't count; a short label covers only a few percent of its row.
     static func contrast(of image: UIImage) -> CGFloat? {
         guard let cgImage = image.cgImage else { return nil }
         let width = cgImage.width, height = cgImage.height

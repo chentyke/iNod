@@ -57,7 +57,6 @@ struct QualityCarrierSpeedTests {
             case "/upload":
                 #expect(request.httpMethod == "POST")
                 #expect(upload?.count == 4 * 1_048_576)
-                // The endpoint acknowledges a smaller amount than the client sent.
                 return .init(body: Data("upload size:65536".utf8), requestToFirstByte: 0.5)
             default:
                 throw URLError(.badURL)

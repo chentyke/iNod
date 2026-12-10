@@ -1,4 +1,3 @@
-// Read NUL-separated paths from the diff between the trial merge and its first parent.
 import { readFileSync } from "node:fs";
 
 const paths = readFileSync(0, "utf8").split("\0").filter(Boolean);

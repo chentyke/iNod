@@ -1,6 +1,5 @@
 import XCTest
 
-/// The return route page, driven by sample data so it runs offline and never publishes a real address.
 @MainActor
 final class ReturnRouteViewTests: XCTestCase {
     private func open(_ tool: String, sample: String = "complete", pace: String = "0.05") -> XCUIApplication {
@@ -21,7 +20,6 @@ final class ReturnRouteViewTests: XCTestCase {
         return app
     }
 
-    /// Opens the return route test from the network check without running the check first.
     private func openReturnRoute(pace: String = "0.05") -> XCUIApplication {
         let app = open("网络检测", pace: pace)
         let entry = app.staticTexts["回程线路"]
@@ -46,7 +44,6 @@ final class ReturnRouteViewTests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 11) + "203.0.113.80")
         XCTAssertFalse(app.staticTexts["returnRoute.problem"].exists)
         start.tap()
-        // Starting only asks; the address goes out after the reader agrees to publish it.
         let publish = app.buttons["公开并开始测试"]
         XCTAssertTrue(publish.waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["三网回程"].exists)

@@ -23,7 +23,6 @@ struct LoadFailureTests {
     func unreachable(code: URLError.Code) {
         let failure = LoadFailure(URLError(code))
         #expect(failure.kind == .unreachable)
-        // The account page's existing wording.
         #expect(failure.message == "无法连接 NodeSeek，请检查网络后重试。")
     }
 

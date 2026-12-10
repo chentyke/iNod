@@ -18,7 +18,6 @@ struct AvatarView: View {
         return AvatarImageLoader.shared.image(for: imageURL)
     }
 
-    /// Stable per-name color, so a member keeps the same monogram everywhere.
     private var monogramTint: Color {
         let palette: [Color] = [.blue, .indigo, .purple, .pink, .orange, .teal, .cyan, .mint, .seekGreen]
         let seed = name.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }

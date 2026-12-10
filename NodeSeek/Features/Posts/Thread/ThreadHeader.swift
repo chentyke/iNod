@@ -6,7 +6,6 @@ struct ThreadHeader: View {
     let detail: PostDetail?
     let createdDate: Date?
     let showsRank: Bool
-    /// The Mac has no floating author bar above the post, so the author leads the line under the title.
     var showsAuthor = false
     @Environment(\.dynamicTypeSize) private var typeSize
 

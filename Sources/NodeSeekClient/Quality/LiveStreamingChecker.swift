@@ -4,7 +4,6 @@ import NodeSeekCore
 /// `QualityStreamingService` behind the Core contract the screen uses.
 public struct LiveStreamingChecker: StreamingChecking {
     private let injected: QualityStreamingService?
-    /// One session for the app's life: screens may create this checker on every render.
     private static let shared = QualityStreamingService()
     private var service: QualityStreamingService { injected ?? Self.shared }
 
@@ -46,7 +45,6 @@ public struct LiveStreamingChecker: StreamingChecking {
     }
 }
 
-/// Wraps the client's playback interpreter so the screen can forward player events without knowing its type.
 struct LivePlaybackCheck: StreamingPlaybackChecking {
     private var check: QualityStreamingPlaybackCheck
 
