@@ -114,6 +114,73 @@ struct QualityIntegrationTests {
         #expect(records.allSatisfy { $0.verdict == .notListed && $0.issue == nil })
     }
 
+    @Test func retryingOnlyAnAddressRefreshesItsLookupsBeforeShowingResults() async throws {
+        var previous = NodeSeekCore.NetworkQualityReport.sample(.complete)
+        var oldIP = try #require(previous.ipv4.value)
+        oldIP.owner = nil
+        oldIP.ownerIssue = .init(.timedOut)
+        previous.ipv4 = .measured(oldIP)
+        #expect(previous.retryableSteps == [.ipv4])
+        let tester = tester { request, _ in
+            let url = try #require(request.url)
+            switch url.host() {
+            case "api.ipify.org": return .init(body: Data("192.0.2.80".utf8))
+            case "ipinfo.io": return .init(body: Data(#"{"ip":"192.0.2.80","country":"JP","org":"AS64496 Example"}"#.utf8))
+            case "stat.ripe.net":
+                #expect(url.query?.contains("192.0.2.80") == true)
+                return .init(statusCode: 429)
+            case "api.ipquery.io":
+                #expect(url.lastPathComponent == "192.0.2.80")
+                return .init(body: Data(#"{"ip":"192.0.2.80","risk":{"risk_score":12,"is_mobile":true}}"#.utf8))
+            case "www.spamhaus.org":
+                #expect(url.lastPathComponent == "drop_v4.json")
+                return .init(body: Data("{\"cidr\":\"203.0.113.0/24\"}\n{\"timestamp\":1,\"records\":1}".utf8))
+            case "lists.blocklist.de": return .init(body: Data("192.0.2.80".utf8))
+            default:
+                Issue.record("Unexpected request to \(url)")
+                throw URLError(.cannotConnectToHost)
+            }
+        }
+        var last: NodeSeekCore.NetworkQualityReport?
+        for await update in tester.run([.ipv4], continuing: previous) {
+            if update.ipv4.value?.address == "192.0.2.80" {
+                #expect(update.ipDetails.value?.contains { $0.family == .v4 && $0.route.result.isMeasured } != true)
+                #expect(update.reputation.value?.contains { $0.family == .v4 && $0.source == "IPinfo" } != true)
+            }
+            last = update
+        }
+        let report = try #require(last)
+        #expect(report.ipv4.value?.address == "192.0.2.80")
+        #expect(report.ipv6 == previous.ipv6)
+        #expect(report.ipDetails.value?.first { $0.family == .v6 } == previous.ipDetails.value?.first { $0.family == .v6 })
+        let changed = try #require(report.ipDetails.value?.first { $0.family == .v4 })
+        #expect(changed.route.result == .failed(.init(.rateLimited)))
+        #expect(changed.usage.result.value?.score == 12)
+        #expect(report.reputation.value?.filter { $0.family == .v6 } == previous.reputation.value?.filter { $0.family == .v6 })
+        let records = try #require(report.reputation.value?.filter { $0.family == .v4 })
+        #expect(records.count == 2)
+        #expect(records.first { $0.source == "Blocklist.de" }?.verdict == .listed)
+        #expect(report.routes == previous.routes)
+        #expect(report.retryableSteps == [.ipDetails])
+        #expect(report.isFinished)
+    }
+
+    @Test func sameAddressKeepsUnselectedLookupsWithoutSendingRequests() async throws {
+        var previous = NodeSeekCore.NetworkQualityReport.sample(.partialFailure)
+        previous.network = .init(kind: .wifi)
+        let tester = tester { request, _ in
+            if request.url?.host() == "api.ipify.org" { return .init(body: Data("198.51.100.173".utf8)) }
+            #expect(request.url?.host() == "ipinfo.io")
+            return .init(statusCode: 429)
+        }
+        var last: NodeSeekCore.NetworkQualityReport?
+        for await update in tester.run([.ipv4], continuing: previous) { last = update }
+        let report = try #require(last)
+        #expect(report.ipDetails == previous.ipDetails)
+        #expect(report.reputation == previous.reputation)
+        #expect(report.isFinished)
+    }
+
     @Test func retryFromAnotherNetworkKeepsEarlierMeasurements() async throws {
         let previous = NodeSeekCore.NetworkQualityReport.sample(.partialFailure)
         let tester = tester { _, _ in

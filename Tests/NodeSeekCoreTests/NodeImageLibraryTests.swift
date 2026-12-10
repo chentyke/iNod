@@ -69,7 +69,7 @@ import Testing
 
     custom.watermarkWebsite = false
     custom.watermarkUsername = false
-    #expect(custom.hasMissingWatermarkContent)
+    #expect(custom.watermarkIssue(username: "林风") != nil)
     #expect(custom.watermarkText(username: "林风").isEmpty)
     #expect(!custom.summaryItems(username: "林风").contains("水印"))
 
@@ -77,4 +77,22 @@ import Testing
     custom.deleteDays = 999
     #expect(custom.clampedQuality == 100)
     #expect(custom.deleteAfterDays == 365)
+}
+
+@Test func watermarkValidationUsesTheTextThatWillBeRendered() {
+    var config = NodeImageUploadConfig(addWatermark: true, watermarkWebsite: false, watermarkUsername: true)
+    #expect(config.watermarkIssue(username: nil) != nil)
+    #expect(config.watermarkIssue(username: " \n ") != nil)
+    #expect(config.watermarkIssue(username: " 林风 ") == nil)
+    config.watermarkWebsite = true
+    #expect(config.watermarkIssue(username: nil) == nil)
+    #expect(config.watermarkText(username: nil) == "nodeimage.com")
+    config.addWatermark = false
+    #expect(config.watermarkIssue(username: nil) == nil)
+}
+
+@Test func compressionQualityIsBoundedBeforeIntegerConversion() {
+    #expect(NodeImageUploadConfig(compressionQuality: .greatestFiniteMagnitude).clampedQuality == 100)
+    #expect(NodeImageUploadConfig(compressionQuality: -.greatestFiniteMagnitude).clampedQuality == 10)
+    #expect(NodeImageUploadConfig(compressionQuality: .nan).clampedQuality == 85)
 }

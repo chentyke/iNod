@@ -127,6 +127,29 @@ final class NodeImageLibraryViewTests: XCTestCase {
         #endif
     }
 
+    func testUsernameWatermarkWarnsWhenForumNameIsEmpty() throws {
+        #if targetEnvironment(macCatalyst)
+        throw XCTSkip("Mac Catalyst UI tests cannot click into app content.")
+        #else
+        let id = 9_910_002
+        let app = try launchImageLibrary(userID: id, connected: true, username: " ", arguments: [
+            "-nodeImage.addWatermark.\(id)", "YES",
+            "-nodeImage.watermarkWebsite.\(id)", "NO",
+            "-nodeImage.watermarkUsername.\(id)", "YES"
+        ])
+        let options = ForumFixture.element("nodeimage-options-button", in: app)
+        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        options.tap()
+        XCTAssertTrue(ForumFixture.title("上传选项", in: app).waitForExistence(timeout: 5))
+        let warning = app.staticTexts["无法获取论坛用户名，请选择网址水印或关闭水印。"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Watermark"
+        shot.lifetime = .keepAlways
+        add(shot)
+        #endif
+    }
+
     // MARK: - Helpers
 
     private func assertReadableColumn(elementID: String, in app: XCUIApplication, line: UInt = #line) {
@@ -141,8 +164,10 @@ final class NodeImageLibraryViewTests: XCTestCase {
         XCTAssertLessThanOrEqual(abs((listFrame.maxX - rowFrame.maxX) - expectedSideGap), tolerance, line: line)
     }
 
-    private func launchImageLibrary(userID: Int, connected: Bool) throws -> XCUIApplication {
+    private func launchImageLibrary(userID: Int, connected: Bool, username: String = "测试用户",
+                                    arguments: [String] = []) throws -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += arguments
         let images: [[String: Any]] = [
             [
                 "image_id": "img_104",
@@ -193,7 +218,7 @@ final class NodeImageLibraryViewTests: XCTestCase {
             )
         ]
         var fixture: [String: Any] = [
-            "authentication": ["ready": true, "user": ["id": userID, "name": "测试用户", "coins": 1280, "stardust": 155]],
+            "authentication": ["ready": true, "user": ["id": userID, "name": username, "coins": 1280, "stardust": 155]],
             "responses": responses
         ]
         if connected {
@@ -207,8 +232,7 @@ final class NodeImageLibraryViewTests: XCTestCase {
         XCTAssertTrue(myTab.waitForExistence(timeout: 8))
         myTab.tap()
 
-        // Wait for the signed-in identity header before checking whether "图片上传与管理" needs a scroll.
-        XCTAssertTrue(app.staticTexts["测试用户"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["我的主题"].firstMatch.waitForExistence(timeout: 5))
         let management = app.buttons["图片上传与管理"].firstMatch
         for _ in 0..<3 where !(management.exists && management.isHittable) {
             app.swipeUp()

@@ -12,6 +12,7 @@ struct SignInView: View {
     @State private var code = ""
     @State private var otpSession: String?
     @State private var busy = false
+    @State private var showsWebsite = false
     @State private var error: String?
 
     var body: some View {
@@ -48,12 +49,20 @@ struct SignInView: View {
                 .listRowBackground(Color.clear)
                 if let error { Section { Text(error).foregroundStyle(.red) } }
                 Section {
+                    Button("在官网登录", image: .inkWebsite) {
+                        password = ""
+                        code = ""
+                        otpSession = nil
+                        error = nil
+                        showsWebsite = true
+                    }
                     Button("在官网注册或找回密码", image: .inkRecoverAccount) { Browser.open(NodeSeekRoute.signIn.url) }
                 } footer: { Text("密码只用于本次登录，App 不会保存密码。") }
             }
             .seekCanvas().navigationTitle(otpSession == nil ? "登录 NodeSeek" : "双因素验证").navigationBarTitleDisplayMode(.inline)
             .disabled(busy).interactiveDismissDisabled(busy)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() }.disabled(busy) } }
+            .sheet(isPresented: $showsWebsite) { WebsiteView(initialURL: NodeSeekRoute.signIn.url) }
             .task { await session.monitor() }
             .onChange(of: account.isLoggedIn) { _, loggedIn in if loggedIn { dismiss() } }
             .onDisappear { password = ""; code = ""; otpSession = nil; session.clear() }
@@ -87,6 +96,8 @@ struct SignInView: View {
                 if account.isLoggedIn { dismiss() }
                 else { error = account.error ?? "登录请求已完成，暂时无法确认登录状态，请重新读取。" }
             }
+        } catch SiteError.verificationRequired {
+            self.error = "请点“在官网登录”完成验证。"
         } catch { self.error = SiteError.displayMessage(for: error) }
         if !isSecondFactor { await session.resetVerification() }
     }

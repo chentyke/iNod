@@ -18,7 +18,8 @@ public struct DailyProgress: Decodable, Equatable, Sendable {
 
         public var fraction: Double {
             guard limit > 0 else { return 0 }
-            return min(max(Double(used) / Double(limit), 0), 1)
+            if isReached { return 1 }
+            return min(Double(used) / Double(limit), Double(1).nextDown)
         }
     }
 

@@ -9,7 +9,8 @@ struct AccountSettingsView: View {
     @AppStorage("showsBlockedContent") private var showsBlocked = false
     @State private var confirmsSignOut = false
     @State private var showsError = false
-    @State private var error = ""
+    @State private var failure: LoadFailure?
+    @State private var showsVerification = false
 
     private var websitePreferencesSubtitle: String {
         account.user?.canCustomizeStyle == true
@@ -180,17 +181,30 @@ struct AccountSettingsView: View {
             Text("本机保存的发帖与私信草稿会保留。")
         }
         .alert("未能退出", isPresented: $showsError) {
-            Button("知道了", role: .cancel) { }
+            if failure?.kind == .verificationRequired {
+                Button("打开官网验证") { showsVerification = true }
+                Button("仅退出本机", role: .destructive) { Task { await signOut(locally: true) } }
+                Button("取消", role: .cancel) { }
+            } else {
+                Button("知道了", role: .cancel) { }
+            }
         } message: {
-            Text(error)
+            if failure?.kind == .verificationRequired {
+                Text("请在官网完成验证后再试。也可以只清除本机的登录信息，保留草稿。")
+            } else {
+                Text(failure?.message ?? "")
+            }
         }
+        .sheet(isPresented: $showsVerification) { WebsiteView(initialURL: NodeSeekRoute.home.url) }
     }
 
-    private func signOut() async {
+    private func signOut(locally: Bool = false) async {
         do {
-            try await account.signOut()
+            try await account.signOut(userID: userID, locally: locally)
+        } catch is CancellationError {
+            return
         } catch {
-            self.error = SiteError.displayMessage(for: error)
+            failure = LoadFailure(error)
             showsError = true
         }
     }
