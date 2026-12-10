@@ -50,7 +50,7 @@ public struct LuckyDraw: Hashable, Sendable {
     }
 
     public func isReadyToReveal(at now: Date = .now) -> Bool {
-        revealTime <= now
+        valid && Date(timeIntervalSince1970: Double(milliseconds) / 1000) <= now
     }
 
     public func winnersAnnouncement(_ winners: [LuckyFloor]) -> String {
@@ -125,7 +125,8 @@ public struct LuckyDraw: Hashable, Sendable {
     }
 
     public var round: Int {
-        Int(floor((revealTime.timeIntervalSince1970 - 1_595_431_050) / 30))
+        // Both the shared link and the website use whole milliseconds.
+        Int(floor((Double(milliseconds) - 1_595_431_050_000) / 30_000))
     }
 
     public static let chain = "8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce"

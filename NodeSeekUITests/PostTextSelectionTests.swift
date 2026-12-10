@@ -85,6 +85,27 @@ final class PostTextSelectionTests: XCTestCase {
         XCTAssertLessThan(table.frame.maxY, after.frame.minY)
     }
 
+    func testShorterFenceStaysInsideCodeExample() {
+        let app = ForumFixture.launch(opensThread: true, openingMarkdown: """
+            Markdown 示例
+
+            ~~~~
+            ~~~
+            # 这行是代码
+            ~~~
+            ~~~~
+
+            这里是正文。
+            """)
+        let card = ForumFixture.element("comment-0", in: app)
+        XCTAssertTrue(ForumFixture.threadText("这里是正文。", in: card).waitForExistence(timeout: 10))
+        XCTAssertTrue(card.staticTexts["~~~\n# 这行是代码\n~~~"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Markdown"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testTappingFloorLinkStillUsesThreadNavigation() {
         let app = ForumFixture.launch(opensThread: true, openingMarkdown: "See #7 for details.")
         let card = ForumFixture.element("comment-0", in: app)

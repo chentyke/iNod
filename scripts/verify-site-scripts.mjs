@@ -83,6 +83,19 @@ assert.deepEqual(JSON.parse(captured.options.body),{otp_code:'123456',otp_sessio
 status=403;reply={success:false,message:'OTP_EXPIRED_OR_NOT_EXIST'};
 assert.equal(JSON.parse(await login('{}','',fetch,{origin})).message,'OTP_EXPIRED_OR_NOT_EXIST');
 assert.match(JSON.parse(await login('{}','',fetch,{origin:'https://example.com'})).__error,/地址/);
+const signOut = async response => JSON.parse(await action('/api/account/signOut','',{},async()=>response));
+for (const response of [
+  new Response('<html></html>',{status:403,headers:{'Content-Type':'text/html'}}),
+  new Response('<html></html>',{headers:{'Content-Type':'text/html'}}),
+  new Response('',{headers:{'cf-mitigated':'challenge'}})
+]) {
+  assert.equal((await signOut(response.clone())).__needsWebsite,true);
+  assert.equal(JSON.parse(await login('{}','',async()=>response,{origin})).__needsWebsite,true);
+}
+assert.equal((await signOut(new Response(null,{status:204}))).success,true);
+assert.equal((await signOut(Response.json({success:true}))).success,true);
+assert.equal((await signOut(Response.json({success:false,message:'退出失败'}))).__error,'退出失败');
+assert.equal((await signOut(Response.json({success:false,message:'拒绝退出'},{status:403}))).__error,'拒绝退出');
 const brokenFetch = async () => { throw new TypeError('帖子.id'); };
 await assert.rejects(action('/api/account/example', '', {}, brokenFetch), TypeError);
 await assert.rejects(login('{}', '', brokenFetch, {origin}), TypeError);

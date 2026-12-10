@@ -108,7 +108,6 @@ struct NodeImageLibraryView: View {
     private var client: NodeImageClient { account.nodeImageHistory.client }
     private var ownsLibrary: Bool { account.user?.id == userID }
     private var selectedImages: [HostedImage] { images.filter { selectedIDs?.contains($0.id) == true } }
-    private var imageOptions: UploadImageOptions { preferences.imageOptions(username: account.user?.name) }
     private var trimmedKey: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     init(userID: Int) {
@@ -203,6 +202,7 @@ struct NodeImageLibraryView: View {
         }
         .sheet(isPresented: $showsOptions) {
             NodeImageUploadOptionsView(
+                username: account.user?.name,
                 compressImages: preferences.$compressImages,
                 compressionQuality: preferences.$compressionQuality,
                 addWatermark: preferences.$addWatermark,
@@ -355,7 +355,7 @@ struct NodeImageLibraryView: View {
                 uploadLimit: uploadLimit,
                 config: preferences.config,
                 username: account.user?.name,
-                watermarkText: imageOptions.watermark,
+                watermarkText: preferences.config.watermarkText(username: account.user?.name),
                 isPreparing: preparing,
                 isUploading: mutation == .upload,
                 uploadedInBatchCount: uploaded.count,
@@ -718,6 +718,13 @@ struct NodeImageLibraryView: View {
 
     private func upload() async {
         guard !pendingUploads.isEmpty, !uploadBlocked, !savedKey.isEmpty, ownsLibrary else { return }
+        let options: UploadImageOptions
+        do {
+            options = try preferences.imageOptions(username: account.user?.name)
+        } catch {
+            self.error = SiteError.displayMessage(for: error, service: "NodeImage")
+            return
+        }
         mutation = .upload
         error = nil
         uploaded = []
@@ -727,7 +734,6 @@ struct NodeImageLibraryView: View {
             totalBatchCount = 0
         }
         let expiration = preferences.deleteAfterDays
-        let options = imageOptions
         for item in pendingUploads {
             guard !Task.isCancelled, ownsLibrary else { return }
             let payload: (data: Data, format: NodeImageAPI.ImageFormat)

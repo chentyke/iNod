@@ -37,7 +37,7 @@ public struct NodeImageUploadConfig: Equatable, Sendable {
 
     public var clampedQuality: Int {
         guard compressionQuality.isFinite else { return 85 }
-        return min(100, max(10, Int(compressionQuality.rounded())))
+        return Int(min(100, max(10, compressionQuality)).rounded())
     }
 
     public var normalizedQualityFraction: Double? {
@@ -52,8 +52,9 @@ public struct NodeImageUploadConfig: Equatable, Sendable {
         autoDelete ? clampedDeleteDays : nil
     }
 
-    public var hasMissingWatermarkContent: Bool {
-        addWatermark && !watermarkWebsite && !watermarkUsername
+    public func watermarkIssue(username: String?) -> String? {
+        guard addWatermark, watermarkText(username: username).isEmpty else { return nil }
+        return watermarkUsername ? "无法获取论坛用户名，请选择网址水印或关闭水印。" : "请选择水印内容或关闭水印。"
     }
 
     public var isDefault: Bool {

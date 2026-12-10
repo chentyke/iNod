@@ -10,10 +10,10 @@ final class InlineReplyTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
 
-        let quote = "@读者 [#2](https://www.nodeseek.com/post-123-1#2) \n\n> 周六下午两点开始读书。\n\n"
-        let image = "\n![图片](<https://example.invalid/reading.jpg>)\n"
+        let target: [String: Any] = ["name": "读者", "floor": 2, "quote": "周六下午两点开始读书。"]
+        let draft: [String: Any] = ["content": "", "target": target, "images": ["https://example.invalid/reading.jpg"]]
         let app = ForumFixture.launch(opensThread: true, signedInAsAuthor: true,
-                                      authorID: Int.random(in: 1_000_000...2_000_000), replyDraft: quote + image)
+                                      authorID: Int.random(in: 1_000_000...2_000_000), replyDraft: draft)
         let write = app.buttons["写回复"]
         XCTAssertTrue(write.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         write.tap()
@@ -138,12 +138,33 @@ final class InlineReplyTests: XCTestCase {
         XCTAssertTrue(app.buttons["发送回复"].isEnabled)
     }
 
+    func testHandwrittenImageAndQuoteStayEditableAcrossEditors() {
+        let text = "@读者 [#2](https://www.nodeseek.com/post-123-1#2) \n\n> 手写引用\n\n正文\n![图片](<https://example.invalid/typed.jpg>)\n"
+        let app = ForumFixture.launch(opensThread: true, signedInAsAuthor: true,
+                                      authorID: Int.random(in: 1_000_000...2_000_000), replyDraft: ["content": text])
+        let write = app.buttons["写回复"]
+        XCTAssertTrue(write.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        write.tap()
+        let expand = app.buttons["完整编辑"]
+        XCTAssertTrue(expand.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["移除第 1 张图片"].exists)
+        XCTAssertFalse(app.buttons["移除引用"].exists)
+        expand.tap()
+        let editor = app.textViews["正文，支持 Markdown"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(editor.value as? String, text)
+        app.buttons["稍后再写"].tap()
+        let body = ForumFixture.element("回复正文", in: app)
+        XCTAssertTrue(body.waitForExistence(timeout: 5))
+        XCTAssertEqual(body.value as? String, text)
+    }
+
     func testImageOnlyDraftKeepsPhotosAcrossEditorsAndCanBeSent() {
-        let images = ["first", "second"].map { "\n![图片](<https://example.invalid/\($0).jpg>)\n" }.joined()
+        let images = ["first", "second"].map { "https://example.invalid/\($0).jpg" }
         let app = ForumFixture.launch(opensThread: true, signedInAsAuthor: true,
                                       authorID: Int.random(in: 1_000_000...2_000_000),
                                       assetResponses: ["POST /api/content/new-comment": Data(#"{"success":true}"#.utf8)],
-                                      replyDraft: images)
+                                      replyDraft: ["content": "", "images": images])
         let write = app.buttons["写回复"]
         XCTAssertTrue(write.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         write.tap()

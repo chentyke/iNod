@@ -11,8 +11,14 @@ public struct ForumVote: Decodable, Sendable, Identifiable {
     public let items: [VoteItem]
     public var hasVoted: Bool { items.contains { $0.voted == true } }
     public var total: Int? {
-        guard items.allSatisfy({ $0.count != nil }) else { return nil }
-        return items.reduce(0) { $0 + ($1.count ?? 0) }
+        var total = 0
+        for item in items {
+            guard let count = item.count, count >= 0 else { return nil }
+            let (sum, overflow) = total.addingReportingOverflow(count)
+            guard !overflow else { return nil }
+            total = sum
+        }
+        return total
     }
 }
 public struct VoteItem: Decodable, Sendable, Identifiable {

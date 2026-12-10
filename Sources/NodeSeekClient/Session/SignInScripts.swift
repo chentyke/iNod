@@ -38,7 +38,11 @@ enum SignInScripts {
         if(location.origin!=='https://www.nodeseek.com')return JSON.stringify({__error: '登录页面地址不正确，请重新打开。'});
         const headers={'Content-Type':'application/json',...(token?{'x-captcha-token':token,'x-captcha-source':'turnstile'}:{})};
         const response=await fetch('/api/account/signIn',{method:'POST',credentials:'same-origin',cache:'no-store',headers,body,signal:AbortSignal.timeout(15000)});
-        let result;try{result=await response.json();}catch{return JSON.stringify({__error: '官网未返回可读取的数据 ('+response.status+')，请使用官网登录。'});}
+        if(response.headers.get('cf-mitigated')==='challenge')return JSON.stringify({__needsWebsite:true});
+        let result;try{result=await response.json();}catch{
+            if(response.status===403||response.headers.get('content-type')?.includes('text/html'))return JSON.stringify({__needsWebsite:true});
+            return JSON.stringify({__error: '官网未返回可读取的数据 ('+response.status+')'});
+        }
         if(typeof result.success!=='boolean')return JSON.stringify({__error: result.message||'官网返回了无法读取的登录结果。'});
         return JSON.stringify(result);
     } catch (error) {

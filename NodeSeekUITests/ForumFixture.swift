@@ -14,7 +14,7 @@ enum ForumFixture {
                                   authorID: Int = 101, openingMarkdown: String = "周六下午两点开始读书。",
                                   firstReplyMarkdown: String? = nil, assetResponses: [String: Data] = [:],
                                   signatures: [Int: String] = [:],
-                                  replyDraft: String? = nil, showsUnreadNotice: Bool = false,
+                                  replyDraft: [String: Any]? = nil, showsUnreadNotice: Bool = false,
                                   showsUnreadMessage: Bool = false, responseSteps: [String: [[String: Any]]] = [:],
                                   extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
@@ -153,7 +153,7 @@ enum ForumFixture {
     }
 
     private static func json(signedInAsAuthor: Bool, authorID: Int, openingMarkdown: String, firstReplyMarkdown: String?,
-                             assetResponses: [String: Data], signatures: [Int: String], replyDraft: String?,
+                             assetResponses: [String: Data], signatures: [Int: String], replyDraft: [String: Any]?,
                              showsUnreadNotice: Bool, showsUnreadMessage: Bool, responseSteps: [String: [[String: Any]]]) throws -> String {
         let author: [String: Any] = ["uid": authorID, "name": "楼主"]
         let reader: [String: Any] = ["uid": 102, "name": "读者"]
@@ -225,7 +225,10 @@ enum ForumFixture {
             "authentication": signedInAsAuthor ? authorSignedIn : signedOut,
             "responses": encodedResponses.merging(assetResponses.mapValues { $0.base64EncodedString() }) { _, supplied in supplied }
         ]
-        if let replyDraft { fixture["replyDraft"] = ["postID": threadID, "content": replyDraft] }
+        if var replyDraft {
+            replyDraft["postID"] = threadID
+            fixture["replyDraft"] = replyDraft
+        }
         return String(decoding: try JSONSerialization.data(withJSONObject: fixture), as: UTF8.self)
     }
 }

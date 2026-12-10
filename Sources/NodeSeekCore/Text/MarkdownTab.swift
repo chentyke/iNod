@@ -12,7 +12,7 @@ public struct MarkdownTab: Equatable, Sendable {
         var title: String?
         var body: [String] = []
         var itemClosing: String?
-        var codeFence: (character: Character, count: Int)?
+        var codeFence: MarkdownFence?
         var nestedContainers: [String] = []
 
         func appendItem() {
@@ -27,13 +27,13 @@ public struct MarkdownTab: Equatable, Sendable {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if let fence = codeFence {
                 body.append(line)
-                if trimmed.prefix(while: { $0 == fence.character }).count >= fence.count,
-                   trimmed.allSatisfy({ $0 == fence.character }) { codeFence = nil }
+                if fence.closes(trimmed) { codeFence = nil }
                 continue
             }
-            if let character = trimmed.first, character == "`" || character == "~" {
-                let count = trimmed.prefix(while: { $0 == character }).count
-                if count >= 3 { codeFence = (character, count); body.append(line); continue }
+            if let fence = MarkdownFence(trimmed) {
+                codeFence = fence
+                body.append(line)
+                continue
             }
             if !nestedContainers.isEmpty {
                 body.append(line)

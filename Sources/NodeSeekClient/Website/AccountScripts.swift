@@ -71,7 +71,12 @@ enum AccountScripts {
 
     static let action = #"""
     const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{...(body?{'Content-Type':'application/json'}:{}),...headers},...(body?{body}:{})});
-    if (path === '/api/account/signOut' && r.ok) return JSON.stringify({success:true});
+    if (path === '/api/account/signOut') {
+        if (r.headers.get('cf-mitigated') === 'challenge' || (r.ok && r.headers.get('content-type')?.includes('text/html'))) {
+            return JSON.stringify({__error:'官网需要完成验证。',__needsWebsite:true});
+        }
+        if (r.ok && !r.headers.get('content-type')?.includes('application/json')) return JSON.stringify({success:true});
+    }
     let j; try { j=await r.json(); } catch { return JSON.stringify({__error:'官网未返回可读取的数据 ('+r.status+')',__needsWebsite:r.status===403}); }
     if (!r.ok) return JSON.stringify({__error:j.message||'请求失败 ('+r.status+')',__needsWebsite:r.status===403});
     if (j.success !== true) return JSON.stringify({__error: j.message||'操作未成功，请稍后重试'});

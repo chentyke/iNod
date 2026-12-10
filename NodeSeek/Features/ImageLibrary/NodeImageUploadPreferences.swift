@@ -50,8 +50,9 @@ struct NodeImageUploadPreferences: DynamicProperty {
         config.deleteAfterDays
     }
 
-    func imageOptions(username: String?) -> UploadImageOptions {
+    func imageOptions(username: String?) throws -> UploadImageOptions {
         let current = config
+        if let issue = current.watermarkIssue(username: username) { throw SiteError.message(issue) }
         return UploadImageOptions(
             quality: current.normalizedQualityFraction,
             watermark: current.watermarkText(username: username)

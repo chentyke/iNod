@@ -22,7 +22,14 @@ public struct PostAddress: Sendable, Hashable {
         guard let url = ForumURL.normalized(value),
               let match = url.path.firstMatch(of: /^\/post-(\d+)(?:-(\d+))?\/?$/),
               let id = Int(match.1), id > 0, let page = Int(match.2 ?? "1"), page > 0 else { return nil }
-        self.id = id; self.page = page; floor = url.fragment.flatMap(Int.init)
+        self.id = id
+        if let target = url.fragment.flatMap(Int.init), target >= 0 {
+            floor = target
+            self.page = Self.page(forFloor: target)
+        } else {
+            floor = nil
+            self.page = page
+        }
     }
     public var summary: PostSummary { PostSummary(id: id, title: "帖子", author: "", avatar: "", category: "", categoryKey: "", views: 0, replies: 0, activityDate: "", pinned: false) }
 }

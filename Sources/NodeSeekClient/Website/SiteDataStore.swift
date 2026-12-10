@@ -37,7 +37,7 @@ public final class SiteDataStore {
         }
     }
 
-    private var requests: [SiteRequestKey: (id: UUID, task: Task<DecodedResponse, Error>)] = [:]
+    private var requests: [SiteRequestKey: (task: Task<DecodedResponse, Error>, waiters: Int)] = [:]
     private var bootstrapTask: (id: UUID, task: Task<AuthenticationSnapshot, Error>)?
     private var snapshot: AuthenticationSnapshot?
     private var bootstrapDate: Date?
@@ -312,9 +312,9 @@ public final class SiteDataStore {
         reader.resetAuthentication()
     }
 
-    private func value<Value: Decodable>(key: SiteRequestKey, lifetime: TimeInterval, force: Bool,
-                                         fetch: @escaping @MainActor () async throws -> Data,
-                                         validate: ((Value) throws -> Void)? = nil) async throws -> Value {
+    func value<Value: Decodable>(key: SiteRequestKey, lifetime: TimeInterval, force: Bool,
+                                 fetch: @escaping @MainActor () async throws -> Data,
+                                 validate: ((Value) throws -> Void)? = nil) async throws -> Value {
         #if DEBUG
         if let responsesForUITests {
             let data = try await testResponse(key.path, fallback: responsesForUITests[key.path])
@@ -323,10 +323,12 @@ public final class SiteDataStore {
         #endif
         if !force, let value = try cache.decodedValue(Value.self, for: key) { return value }
         let epoch = generation
-        let request: (id: UUID, task: Task<DecodedResponse, Error>)
-        if let existing = requests[key] { request = existing }
-        else {
-            request = (UUID(), Task { @MainActor in
+        let task: Task<DecodedResponse, Error>
+        if let existing = requests[key] {
+            task = existing.task
+            requests[key]?.waiters += 1
+        } else {
+            task = Task { @MainActor in
                 let data = try await fetch()
                 try Task.checkCancellation()
                 guard self.generation == epoch else { throw CancellationError() }
@@ -337,13 +339,19 @@ public final class SiteDataStore {
                 self.cache.insert(data, decoded: keepDecoded ? value : nil, for: key, lifetime: lifetime)
                 if Self.persistedKinds.contains(key.kind) { self.disk?.insert(data, kind: key.kind, path: key.path, owner: key.userID) }
                 return response
-            })
-            requests[key] = request
+            }
+            requests[key] = (task, 1)
         }
-        defer { if requests[key]?.id == request.id { requests[key] = nil } }
-        let response = try await request.task.value
+        // Keep completed reads registered until every caller has had a chance to see invalidation.
+        defer {
+            if requests[key]?.task == task {
+                requests[key]?.waiters -= 1
+                if requests[key]?.waiters == 0 { requests[key] = nil }
+            }
+        }
+        let response = try await task.value
         try Task.checkCancellation()
-        guard generation == epoch else { throw CancellationError() }
+        guard requests[key]?.task == task else { throw CancellationError() }
         if let value = response.value as? Value { return value }
         let value = try JSONDecoder().decode(Value.self, from: response.data)
         try validate?(value)

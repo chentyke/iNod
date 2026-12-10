@@ -22,7 +22,7 @@ struct ThreadActionBar: View {
     @State private var showsPhotos = false
     @State private var uploading = false
     @FocusState private var focused: Bool
-    @State private var draft = ThreadReplyDraft()
+    @State private var draft = EditorDraft()
     @State private var ownerID: Int?
     @State private var sending = false
     @State private var justSent = false
@@ -43,7 +43,7 @@ struct ThreadActionBar: View {
     private var mode: EditorMode { .reply(postID: post.id) }
     private var canSend: Bool {
         canReply && !sending && !uploading && ownerID != nil && ownerID == account.user?.id
-            && (!draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !draft.images.isEmpty)
+            && draft.validation(for: mode) == nil
     }
 
     var body: some View {
@@ -116,9 +116,9 @@ struct ThreadActionBar: View {
         .sheet(item: $editor, onDismiss: { focused = isWriting }) { request in
             let page = ForumEditorView(request: request, legacyDraftKey: "reply-draft-\(post.id)", replyTitle: threadTitle, onDraftSaved: { value, author in
                 guard author == account.user?.id else { return }
-                draft = ThreadReplyDraft(stored: value, postID: post.id)
+                draft = value
             }) { _ in
-                draft = ThreadReplyDraft()
+                draft = EditorDraft()
                 isWriting = false
                 justSent = true
                 onPublished()
@@ -194,9 +194,9 @@ struct ThreadActionBar: View {
                 .disabled(sending)
             }
             ZStack(alignment: .leading) {
-                TextField("", text: Binding(get: { draft.text }, set: { text in
+                TextField("", text: Binding(get: { draft.content }, set: { text in
                     guard isWriting, editor == nil, !sending else { return }
-                    draft.text = text
+                    draft.content = text
                     save()
                 }), axis: .vertical)
                 .foregroundStyle(.primary)
@@ -206,7 +206,7 @@ struct ThreadActionBar: View {
                 .allowsHitTesting(isWriting && !sending)
                 .accessibilityHidden(!isWriting)
 
-                if draft.text.isEmpty {
+                if draft.content.isEmpty {
                     Text(verbatim: replyPrompt)
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
@@ -223,7 +223,7 @@ struct ThreadActionBar: View {
                         Color.clear.contentShape(.rect)
                     }
                     .accessibilityLabel(account.signInStatus == .signedOut ? "登录后回复" : "写回复")
-                    .accessibilityValue(draft.text)
+                    .accessibilityValue(draft.content)
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(!canReply || request != nil || sending)
                 }
@@ -303,13 +303,13 @@ struct ThreadActionBar: View {
     private func restore() {
         ownerID = account.user?.id
         let stored = ownerID.flatMap { EditorDraftStore.load(ownerID: $0, mode: mode) }
-        draft = ThreadReplyDraft(stored: stored, postID: post.id)
+        draft = stored ?? EditorDraft()
     }
 
     private func save() {
         guard let ownerID, ownerID == account.user?.id else { return }
-        let value = draft.editorDraft(postID: post.id)
-        EditorDraftStore.save(value.content.isEmpty ? nil : value, ownerID: ownerID, mode: mode)
+        let empty = draft.content.isEmpty && draft.target == nil && draft.images.isEmpty
+        EditorDraftStore.save(empty ? nil : draft, ownerID: ownerID, mode: mode)
     }
 
     private func openEditor() {
@@ -319,7 +319,7 @@ struct ThreadActionBar: View {
 
     private func send() async {
         guard isWriting, canSend, let ownerID else { return }
-        let value = draft.editorDraft(postID: post.id)
+        let value = draft
         let revision = account.revision
         sending = true
         defer { sending = false }

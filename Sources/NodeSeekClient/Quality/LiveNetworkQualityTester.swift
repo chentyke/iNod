@@ -27,6 +27,11 @@ public struct LiveNetworkQualityTester: NetworkQualityTesting {
         let requested = Set(steps)
         let empty = Report(startedAt: .now, network: .init(kind: .other), speed: .notIncluded, ipv4: .notIncluded, ipv6: .notIncluded)
         var report = (previous ?? empty).resetting(requested)
+        if requested.contains(.ipv4) || requested.contains(.ipv6) {
+            // Hide address-specific results until the new addresses are known.
+            if report.ipDetails != .notIncluded { report.ipDetails = .pending }
+            if report.reputation != .notIncluded { report.reputation = .pending }
+        }
         if requested.contains(.speed), let speed = previous?.speed.value, speed.needsRetry {
             report.partialSpeed = speed
         }
@@ -101,14 +106,25 @@ public struct LiveNetworkQualityTester: NetworkQualityTesting {
             report = Self.apply(raw, to: before, selected: steps)
             if case .interrupted(let issue) = raw.state { return Self.finish(report, interruption: issue, previous: previous) }
         }
+        var stepsToRun = requested
+        if let previous, requested.contains(.ipv4) || requested.contains(.ipv6) {
+            if report.addresses == previous.addresses {
+                if !requested.contains(.ipDetails) { report.ipDetails = previous.ipDetails }
+                if !requested.contains(.reputation) { report.reputation = previous.reputation }
+            } else {
+                if report.ipDetails == .pending { stepsToRun.insert(.ipDetails) }
+                if report.reputation == .pending { stepsToRun.insert(.reputation) }
+            }
+        }
         let session = QualityHTTP.makeSession()
         defer { session.invalidateAndCancel() }
-        let send: QualityHTTP.Request = { try await QualityHTTP.request(using: session, request: $0, upload: $1) }
-        for step in NetworkQualityStep.advanced where requested.contains(step) {
+        let send: QualityHTTP.Request = basics.request ?? { try await QualityHTTP.request(using: session, request: $0, upload: $1) }
+        for step in NetworkQualityStep.advanced where stepsToRun.contains(step) {
             guard !Task.isCancelled else { break }
             report.setRunning(step, .init(stage: step == .routes ? .tracing : .querying))
             publish(report)
-            let updated = await Self.measureAdvanced(step, in: report, previous: previous, send: send)
+            let updated = await Self.measureAdvanced(step, in: report, previous: previous,
+                                                     retryingFailures: requested.contains(step), send: send)
             guard !Task.isCancelled else { break }
             report = updated
             publish(report)
@@ -218,7 +234,8 @@ extension LiveNetworkQualityTester {
     }
 
     static func measureAdvanced(
-        _ step: NetworkQualityStep, in report: Report, previous: Report?, send: @escaping QualityHTTP.Request
+        _ step: NetworkQualityStep, in report: Report, previous: Report?,
+        retryingFailures: Bool = true, send: @escaping QualityHTTP.Request
     ) async -> Report {
         var report = report
         switch step {
@@ -250,20 +267,19 @@ extension LiveNetworkQualityTester {
                 report.mailPort = .measured(.init(target: test.host, port: Int(test.port), outcome: outcome))
             } else { report.mailPort = .failed(issue(test.result.issue ?? .invalidResponse)) }
         case .reputation:
-            let addresses: [(QualityIPFamily, String)] = [(.ipv4, report.ipv4.value), (.ipv6, report.ipv6.value)].compactMap { family, ip in
-                ip.map { (family, $0.address) }
-            }
-            guard !addresses.isEmpty else {
+            guard !report.addresses.isEmpty else {
                 report.reputation = .failed(.init(.other, detail: "需要先测得公网地址"))
                 return report
             }
-            let sameAddresses = report.ipv4.value?.address == previous?.ipv4.value?.address
-                && report.ipv6.value?.address == previous?.ipv6.value?.address
-            let past = sameAddresses ? previous?.reputation.value ?? [] : []
-            let failures = Set(past.filter { $0.issue != nil }.map(\.id))
-            let results = await QualityReputation.lookup(addresses: addresses, ids: failures.isEmpty ? nil : failures, send: send)
-            let records = results.map(reputation)
-            report.reputation = .measured(merge(records, kept: failures.isEmpty ? [] : past))
+            let unchanged = report.unchangedFamilies(from: previous)
+            let past = previous?.reputation.value?.filter { unchanged.contains($0.family) } ?? []
+            let addresses: [(QualityIPFamily, String)] = [(.ipv4, report.ipv4.value), (.ipv6, report.ipv6.value)].compactMap { family, ip in
+                guard let ip, retryingFailures || !unchanged.contains(ip.family) else { return nil }
+                return (family, ip.address)
+            }
+            let completed = Set(past.filter { $0.issue == nil }.map(\.id))
+            let results = await QualityReputation.lookup(addresses: addresses, excluding: completed, send: send)
+            report.reputation = .measured(merge(results.map(reputation), kept: past))
         case .services:
             let past = previous?.services.value ?? []
             let failures = Set(past.filter { $0.issue != nil }.map(\.name))
@@ -274,15 +290,22 @@ extension LiveNetworkQualityTester {
                 report.ipDetails = .failed(.init(.other, detail: "需要先测得公网地址"))
                 return report
             }
-            let fresh = await QualityIPDetailsService(send: send).run(for: report).map(profile)
-            let past = Dictionary((previous?.ipDetails.value ?? []).map { ($0.family, $0) }, uniquingKeysWith: { first, _ in first })
-            report.ipDetails = .measured(fresh.map { profile in
-                guard let old = past[profile.family] else { return profile }
+            let unchanged = report.unchangedFamilies(from: previous)
+            let past = previous?.ipDetails.value?.filter { unchanged.contains($0.family) } ?? []
+            var pending = report
+            for profile in past where !retryingFailures || !profile.hasFailure {
+                if profile.family == .v4 { pending.ipv4 = .notIncluded }
+                else { pending.ipv6 = .notIncluded }
+            }
+            let fresh = await QualityIPDetailsService(send: send).run(for: pending).map(profile)
+            let updated = fresh.map { profile in
+                guard let old = past.first(where: { $0.family == profile.family }) else { return profile }
                 var merged = profile
-                if !profile.route.result.isMeasured, old.route.result.isMeasured { merged.route = old.route }
-                if !profile.usage.result.isMeasured, old.usage.result.isMeasured { merged.usage = old.usage }
+                if old.route.result.isMeasured { merged.route = old.route }
+                if old.usage.result.isMeasured { merged.usage = old.usage }
                 return merged
-            })
+            }
+            report.ipDetails = .measured(merge(updated, kept: past))
         case .speed, .ipv4, .ipv6: break
         }
         return report
