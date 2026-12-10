@@ -50,6 +50,8 @@ public final class AccountSession {
         struct ReplyDraft: Decodable {
             let postID: Int
             let content: String
+            let target: ThreadReplyTarget?
+            let images: [URL]?
         }
     }
 
@@ -60,7 +62,10 @@ public final class AccountSession {
         website.responsesForUITests = fixture.responses
         website.responseStepsForUITests = fixture.responseSteps ?? [:]
         if let reply = fixture.replyDraft, let owner = fixture.authentication.user {
-            EditorDraftStore.save(EditorDraft(content: reply.content), ownerID: owner.id, mode: .reply(postID: reply.postID))
+            var draft = EditorDraft(content: reply.content)
+            draft.target = reply.target
+            draft.images = reply.images ?? []
+            EditorDraftStore.save(draft, ownerID: owner.id, mode: .reply(postID: reply.postID))
         }
         let session = AccountSession(website: website, loadAuthentication: { try await website.bootstrap(force: $0) })
         session.nodeImageHistory.configureForUITests(responses: fixture.responses)

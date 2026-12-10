@@ -2,6 +2,33 @@ import Foundation
 import Testing
 @testable import NodeSeekCore
 
+@Test func luckyDrawUsesTheSharedMillisecondForReadinessAndRound() throws {
+    let boundary = Date(timeIntervalSince1970: 1_595_431_080)
+    for offset in [-0.0006, -0.0004, 0, 0.0004, 0.0006] {
+        let draw = LuckyDraw(postID: 7, revealTime: boundary.addingTimeInterval(offset), count: 1)
+        let shared = try #require(LuckyDraw(url: draw.url))
+        #expect(draw.milliseconds == shared.milliseconds)
+        #expect(draw.round == shared.round)
+        #expect(draw.round == (offset < -0.0005 ? 0 : 1))
+        #expect(draw.isReadyToReveal(at: boundary) == shared.isReadyToReveal(at: boundary))
+        #expect(draw.isReadyToReveal(at: boundary) == (offset < 0.0005))
+    }
+}
+
+@Test func voteTotalRejectsUnrepresentableCounts() throws {
+    func vote(secondCount: Int) throws -> ForumVote {
+        let json = """
+        {"id":1,"title":"投票","uid":1,"isPublic":true,"locked":true,"multiple":false,"items":[
+            {"vote_item_id":1,"text":"A","count":\(Int.max)},
+            {"vote_item_id":2,"text":"B","count":\(secondCount)}]}
+        """
+        return try JSONDecoder().decode(ForumVote.self, from: Data(json.utf8))
+    }
+    #expect(try vote(secondCount: 0).total == Int.max)
+    #expect(try vote(secondCount: 1).total == nil)
+    #expect(try vote(secondCount: -1).total == nil)
+}
+
 @Test func memberSearchQueryRecognizesDirectUIDsSpaceLinksAndUsernames() {
     #expect(MemberSearchQuery("   ").isEmpty)
     #expect(MemberSearchQuery("@alice_dev") == MemberSearchQuery("alice_dev"))

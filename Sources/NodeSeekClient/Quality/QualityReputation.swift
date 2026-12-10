@@ -15,13 +15,13 @@ struct QualityReputation {
     }
 
     static func lookup(
-        addresses: [(QualityIPFamily, String)], ids: Set<String>? = nil, send: @escaping QualityHTTP.Request
+        addresses: [(QualityIPFamily, String)], excluding completed: Set<String> = [], send: @escaping QualityHTTP.Request
     ) async -> [QualityIPReputation] {
         let targets = addresses.compactMap { family, address in addressBytes(address).map { (family, $0) } }
         guard !targets.isEmpty else { return [] }
-        async let abuse = blocklist(targets: targets.filter { ids?.contains("Blocklist.de-\($0.0 == .ipv4 ? "v4" : "v6")") != false }, send: send)
+        async let abuse = blocklist(targets: targets.filter { !completed.contains("Blocklist.de-\($0.0 == .ipv4 ? "v4" : "v6")") }, send: send)
         async let drop = withTaskGroup(of: QualityIPReputation.self) { group in
-            for (family, bytes) in targets where ids?.contains("Spamhaus DROP-\(family == .ipv4 ? "v4" : "v6")") != false {
+            for (family, bytes) in targets where !completed.contains("Spamhaus DROP-\(family == .ipv4 ? "v4" : "v6")") {
                 group.addTask { await spamhaus(family: family, bytes: bytes, send: send) }
             }
             var items: [QualityIPReputation] = []

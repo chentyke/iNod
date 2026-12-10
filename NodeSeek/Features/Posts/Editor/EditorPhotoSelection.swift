@@ -44,7 +44,6 @@ struct EditorPhotoSelection: ViewModifier {
         guard let user = account.user, user.id == ownerID else { return }
         let revision = account.revision
         let preferences = NodeImageUploadPreferences(userID: user.id)
-        let options = preferences.imageOptions(username: user.name)
         let expiration = preferences.deleteAfterDays
         var links: [URL] = []
 
@@ -55,6 +54,7 @@ struct EditorPhotoSelection: ViewModifier {
         }
 
         do {
+            let options = try preferences.imageOptions(username: user.name)
             let key = try NodeImageKeyStore.read(userID: user.id)
             guard NodeImageAPI.validKey(key) else {
                 throw SiteError.message("请到「我的」中的「图片上传与管理」连接 NodeImage 后再选图。")

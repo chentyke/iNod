@@ -24,9 +24,10 @@ public enum AccountLevel {
 
         public var isMaxLevel: Bool { nextLevel == nil }
 
-        public var remainingCoins: Int? {
+        public var remainingCoins: UInt? {
             guard let nextTarget else { return nil }
-            return max(0, nextTarget - coins)
+            if coins < 0 { return UInt(nextTarget) + coins.magnitude }
+            return UInt(max(0, nextTarget - coins))
         }
 
         public var fraction: Double {

@@ -41,7 +41,7 @@ public struct NetworkQualityService: Sendable {
 
     private static let attributionURL = URL(string: "https://ipinfo.io")!
 
-    private let request: QualityHTTP.Request?
+    let request: QualityHTTP.Request?
     private let paths: @Sendable () -> AsyncStream<QualityNetworkPath>
     private let speedTarget: SpeedTarget
 

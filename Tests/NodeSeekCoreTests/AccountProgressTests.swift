@@ -2,6 +2,18 @@ import Foundation
 import Testing
 @testable import NodeSeekCore
 
+@Test func extremeBalancesAndQuotasKeepExactIntegerComparisons() throws {
+    let progress = try #require(AccountLevel.progress(forCoins: .min))
+    #expect(progress.remainingCoins == Int.min.magnitude + 100)
+    #expect(progress.fraction == 0)
+    for limit in [(1 << 53) + 1, Int.max] {
+        let almost = DailyProgress.Quota(used: limit - 1, limit: limit)
+        #expect(almost.remaining == 1)
+        #expect(almost.fraction < 1)
+        #expect(DailyProgress.Quota(used: limit, limit: limit).fraction == 1)
+    }
+}
+
 @Test func accountLevelTiersFollowOfficialQuadraticFormula() {
     #expect(AccountLevel.tiers.map(\.level) == [0, 1, 2, 3, 4, 5, 6])
     #expect(AccountLevel.tiers.map(\.requiredCoins) == [0, 100, 400, 900, 1600, 2500, 3600])

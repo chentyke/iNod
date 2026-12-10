@@ -24,6 +24,32 @@ struct QualityReportTests {
         #expect(cancelled.services == .cancelled)
     }
 
+    @Test func interruptedProfileRetryKeepsSuccessfulLookupsForTheSameIP() {
+        let previous = NetworkQualityReport.sample(.partialFailure)
+        var retry = previous.resetting([.ipDetails])
+        retry.setRunning(.ipDetails, .init(stage: .querying))
+        let cancelled = retry.cancellingUnfinished().keepingMeasurements(from: previous)
+        #expect(cancelled.ipDetails == previous.ipDetails)
+        #expect(cancelled.retryableSteps.contains(.ipDetails))
+        retry.setFailed(.ipDetails, .init(.networkChanged))
+        let interrupted = retry.keepingMeasurements(from: previous)
+        #expect(interrupted.ipDetails.value?.first?.route == previous.ipDetails.value?.first?.route)
+        #expect(interrupted.retryableSteps.contains(.ipDetails))
+    }
+
+    @Test func cancellingAfterAnAddressChangeKeepsOnlyTheOtherFamilyAndAllowsRetry() throws {
+        let previous = NetworkQualityReport.sample(.complete)
+        var retry = previous.resetting([.ipv4, .ipDetails, .reputation])
+        var ip = try #require(previous.ipv4.value)
+        ip.address = "192.0.2.80"
+        retry.ipv4 = .measured(ip)
+        let cancelled = retry.cancellingUnfinished().keepingMeasurements(from: previous)
+        #expect(cancelled.ipDetails.value?.map(\.family) == [.v6])
+        #expect(cancelled.reputation.value?.map(\.family) == [.v6])
+        #expect(cancelled.retryableSteps == [.ipDetails, .reputation])
+        #expect(cancelled.isFinished)
+    }
+
     @Test func retryResetsOnlyChosenSteps() {
         let report = NetworkQualityReport.sample(.partialFailure).resetting([.services])
         #expect(report.services == .pending)

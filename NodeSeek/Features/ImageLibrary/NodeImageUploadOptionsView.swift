@@ -2,6 +2,7 @@ import NodeSeekCore
 import SwiftUI
 
 struct NodeImageUploadOptionsView: View {
+    let username: String?
     @Binding var compressImages: Bool
     @Binding var compressionQuality: Double
     @Binding var addWatermark: Bool
@@ -66,8 +67,8 @@ struct NodeImageUploadOptionsView: View {
                 } header: {
                     Text("图片处理")
                 } footer: {
-                    if currentConfig.hasMissingWatermarkContent {
-                        Text("请至少勾选一项水印内容，否则上传时不会绘制水印。")
+                    if let issue = currentConfig.watermarkIssue(username: username) {
+                        Text(issue)
                             .foregroundStyle(.red)
                     } else if compressImages {
                         Text("不透明图片会转为 JPEG 压缩；带透明通道的图片会保留 PNG 透明效果并按比例缩放。")
