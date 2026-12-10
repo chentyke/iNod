@@ -69,7 +69,6 @@ private struct NetworkQualityHeader: View {
         if network.kind == .offline { return "连接网络后再开始检测。" }
         var parts = ["约消耗 \(QualityFormat.usage(estimatedUsage)) 流量"]
         if network.isConstrained { parts.append("已开启低数据模式") }
-        if network.usesVPN { parts.append("经由 VPN，结果反映 VPN 出口") }
         return parts.joined(separator: "，") + "。"
     }
 

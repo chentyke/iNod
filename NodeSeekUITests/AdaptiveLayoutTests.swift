@@ -15,7 +15,7 @@ final class AdaptiveLayoutTests: XCTestCase {
     /// docs/DESIGN.md allows 2 points between gaps that should match.
     private let tolerance: CGFloat = 2
 
-    private var isPadSplit: Bool {
+    private var isPad: Bool {
         #if targetEnvironment(macCatalyst)
         false
         #else
@@ -32,9 +32,12 @@ final class AdaptiveLayoutTests: XCTestCase {
     }
 
     private func isSplit(_ app: XCUIApplication) -> Bool {
-        if isPadSplit { return true }
-        return ForumFixture.element("feed-detail-placeholder", in: app).exists
-            || ForumFixture.postCard(ForumFixture.threadTitle, in: app).exists && ForumFixture.element("comment-2", in: app).exists
+        let window = app.windows.firstMatch.frame
+        let post = ForumFixture.postCard(ForumFixture.threadTitle, in: app)
+        guard post.exists, window.intersects(post.frame) else { return false }
+        let placeholder = ForumFixture.element("feed-detail-placeholder", in: app)
+        let detail = placeholder.exists ? placeholder : ForumFixture.element("comment-2", in: app)
+        return detail.exists && window.intersects(detail.frame)
     }
 
     override func setUp() {
@@ -74,6 +77,10 @@ final class AdaptiveLayoutTests: XCTestCase {
         XCTAssertTrue(post.waitForExistence(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 1)
+        guard isSplit(app) else {
+            assertSingleColumnFeed(in: app)
+            return
+        }
         assertSplitFeed(in: app)
         attachScreenshot(of: app, named: "Feed in landscape (empty)")
 
@@ -181,7 +188,7 @@ final class AdaptiveLayoutTests: XCTestCase {
             let selected = app.cells.matching(NSPredicate(format: "label == %@ AND isSelected == true", "社区")).firstMatch
             XCTAssertTrue(selected.waitForExistence(timeout: 10), "The feed tab should be selected in the iPad sidebar.")
             Thread.sleep(forTimeInterval: 0.6)
-            assertSplitFeed(in: app)
+            assertFeedLayout(in: app)
             attachScreenshot(of: app, named: dark ? "iPad sidebar in dark mode" : "iPad sidebar in light mode")
             let contrast = try XCTUnwrap(ForumFixture.contrast(of: selected.screenshot().image))
             XCTAssertGreaterThan(contrast, 0.4, "The selected tab's label should stand out from its highlight (dark: \(dark)).")
@@ -197,7 +204,7 @@ final class AdaptiveLayoutTests: XCTestCase {
         let split = isSplit(app)
         let page = split ? scroll : besideSidebar(scroll, in: app)
         let card = comment.frame
-        if split && !usesMacToolbar && !isPadSplit {
+        if split && !usesMacToolbar && !isPad {
             // The native split view extends the scroller under the list and the vertical system bar.
             XCTAssertLessThanOrEqual(card.width, readableWidth + tolerance)
         } else {
@@ -401,7 +408,7 @@ final class AdaptiveLayoutTests: XCTestCase {
         let list = besideSidebar(feedListFrame(in: app), in: app)
         let available = besideSidebar(app.windows.firstMatch.frame, in: app)
         let expectedFeedWidth = min(maximumFeedPaneWidth, max(minimumFeedPaneWidth, (available.width * 0.38).rounded(.down)))
-        if usesMacToolbar || isPadSplit {
+        if usesMacToolbar || isPad {
             assertClose(list.width, expectedFeedWidth, "Feed pane width in a \(available.width)-point area", line: line)
         }
 

@@ -5,7 +5,7 @@ import Testing
 struct CarrierSpeedReportTests {
     @Test func sampleTesterEndsWithTheSampleResult() async {
         var snapshots: [CarrierSpeedReport] = []
-        for await report in SampleCarrierSpeedTester(scenario: .complete, pace: 0.001).run(.sample) { snapshots.append(report) }
+        for await report in SampleCarrierSpeedTester(scenario: .complete, delayScale: 0.001).run(.sample) { snapshots.append(report) }
         #expect(snapshots.first?.speed == .pending)
         #expect(snapshots.contains { if case .running(let progress) = $0.speed { progress.stage == .upload } else { false } })
         let last = snapshots.last
@@ -16,7 +16,7 @@ struct CarrierSpeedReportTests {
 
     @Test func offlineSampleFails() async {
         var last: CarrierSpeedReport?
-        for await report in SampleCarrierSpeedTester(scenario: .offline, pace: 0.001).run(.sample) { last = report }
+        for await report in SampleCarrierSpeedTester(scenario: .offline, delayScale: 0.001).run(.sample) { last = report }
         #expect(last?.speed == .failed(.init(.offline)))
     }
 

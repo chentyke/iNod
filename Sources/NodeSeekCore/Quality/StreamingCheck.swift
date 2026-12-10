@@ -140,8 +140,8 @@ public extension YouTubeRegionRule {
 
 /// Plays mixed sample results back for offline UI work and tests. Titles are the live service's samples.
 public struct SampleStreamingChecker: StreamingChecking {
-    public var pace: Double
-    public init(pace: Double = 1) { self.pace = pace }
+    public var delayScale: Double
+    public init(delayScale: Double = 1) { self.delayScale = delayScale }
 
     public var platforms: [StreamingPlatform] { StreamingPlatform.allCases }
     public var youTubeSampleVideoID: String { "M7lc1UVf-VE" }
@@ -157,13 +157,13 @@ public struct SampleStreamingChecker: StreamingChecking {
     }
 
     public func run() -> AsyncStream<[StreamingSampleCheck]> {
-        let final = Self.results(), pace = pace
+        let final = Self.results(), delayScale = delayScale
         return AsyncStream { continuation in
             let task = Task {
                 var checks = final.map { StreamingSampleCheck(platform: $0.platform, sampleTitle: $0.sampleTitle, result: .running(.init())) }
                 continuation.yield(checks)
                 for index in checks.indices {
-                    do { try await Task.sleep(for: .milliseconds(Int(400 * pace))) } catch { break }
+                    do { try await Task.sleep(for: .milliseconds(Int(400 * delayScale))) } catch { break }
                     checks[index] = final[index]
                     continuation.yield(checks)
                 }
@@ -182,7 +182,7 @@ public struct SampleStreamingChecker: StreamingChecking {
     }
 
     public func checkYouTubeRegion(videoID: String, countryCode: String, apiKey: String) async -> YouTubeRegionCheck {
-        try? await Task.sleep(for: .milliseconds(Int(500 * pace)))
+        try? await Task.sleep(for: .milliseconds(Int(500 * delayScale)))
         let rule: YouTubeRegionRule = videoID == youTubeSampleVideoID ? .noPublishedRule : .undetermined
         return .init(videoID: videoID, countryCode: countryCode.uppercased(), queriedAt: .now,
                      result: Task.isCancelled ? .cancelled : .measured(rule))

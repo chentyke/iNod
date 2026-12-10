@@ -2,10 +2,10 @@ import XCTest
 
 @MainActor
 final class QualityToolsTests: XCTestCase {
-    private func open(_ tool: String, sample: String = "complete", pace: String = "0.05") -> XCUIApplication {
+    private func open(_ tool: String, sample: String = "complete", delayScale: String = "0.05") -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-offline", "-qualitySample", sample, "-qualityPace", pace]
+        app.launchArguments = ["--ui-test-offline", "-qualitySample", sample, "-qualityDelayScale", delayScale]
         app.launch()
         let account = ForumFixture.tab("我的", in: app)
         XCTAssertTrue(account.waitForExistence(timeout: 10))
@@ -33,7 +33,7 @@ final class QualityToolsTests: XCTestCase {
     }
 
     func testCancelKeepsFinishedResultsAndResumes() {
-        let app = open("网络检测", pace: "2")
+        let app = open("网络检测", delayScale: "2")
         app.buttons["quality.start"].tap()
         let speedResult = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "测速数据量")).firstMatch

@@ -76,7 +76,7 @@ struct QualityReportTests {
 
     @Test func sampleTesterFinishesEveryStep() async {
         var last: NetworkQualityReport?
-        for await report in SampleNetworkQualityTester(scenario: .complete, pace: 0.001).run(NetworkQualityStep.allCases, continuing: nil) { last = report }
+        for await report in SampleNetworkQualityTester(scenario: .complete, delayScale: 0.001).run(NetworkQualityStep.allCases, continuing: nil) { last = report }
         #expect(last?.isFinished == true)
         #expect(last?.finishedAt != nil)
         #expect(last?.speed == NetworkQualityReport.sample(.complete).speed)

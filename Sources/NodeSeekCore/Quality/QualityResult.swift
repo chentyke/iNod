@@ -92,13 +92,11 @@ public enum NetworkKind: String, Sendable, Codable { case wifi, cellular, wired,
 /// The network a run went out on.
 public struct NetworkContext: Sendable, Equatable, Codable {
     public var kind: NetworkKind
-    /// Low Data Mode or a metered connection.
+    /// Whether Low Data Mode is enabled for this connection.
     public var isConstrained: Bool
     public var isExpensive: Bool
-    /// True when the system reports a VPN or a proxy carrying the traffic.
-    public var usesVPN: Bool
 
-    public init(kind: NetworkKind, isConstrained: Bool = false, isExpensive: Bool = false, usesVPN: Bool = false) {
-        self.kind = kind; self.isConstrained = isConstrained; self.isExpensive = isExpensive; self.usesVPN = usesVPN
+    public init(kind: NetworkKind, isConstrained: Bool = false, isExpensive: Bool = false) {
+        self.kind = kind; self.isConstrained = isConstrained; self.isExpensive = isExpensive
     }
 }

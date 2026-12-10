@@ -4,7 +4,6 @@ public extension NetworkQualityReport {
     /// Plain text for copying and sharing. It holds exactly what the report shows, with addresses masked when asked.
     func sharedText(hidingAddresses: Bool, timeZone: TimeZone = .current) -> String {
         var lines = ["iNod 网络检测", "\(network.kind.title)，\(Self.timestamp(startedAt, timeZone))"]
-        if network.usesVPN { lines[1] += "，经由 VPN" }
 
         func section(_ title: String, _ body: [String]) { lines.append(""); lines.append("【\(title)】"); lines += body }
         func line(_ result: QualityStatus) -> String? {

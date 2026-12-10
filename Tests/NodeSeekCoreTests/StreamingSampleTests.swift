@@ -5,7 +5,7 @@ import Testing
 struct StreamingSampleTests {
     @Test func samplePlaysBackMixedOutcomesOnePlatformAtATime() async {
         var snapshots: [[StreamingSampleCheck]] = []
-        for await snapshot in SampleStreamingChecker(pace: 0.01).run() { snapshots.append(snapshot) }
+        for await snapshot in SampleStreamingChecker(delayScale: 0.01).run() { snapshots.append(snapshot) }
         #expect(snapshots.count == StreamingPlatform.allCases.count + 1)
         #expect(snapshots.last == SampleStreamingChecker.results(at: snapshots.last?.first?.queriedAt ?? .now).enumerated().map { index, check in
             var check = check

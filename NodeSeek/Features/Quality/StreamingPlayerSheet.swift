@@ -44,7 +44,7 @@ struct StreamingPlayerSheet: View {
             }
         }
         .task {
-            try? await Task.sleep(for: check.isSample ? .milliseconds(Int(1200 * samplePace)) : Self.timeout)
+            try? await Task.sleep(for: check.isSample ? .milliseconds(Int(1200 * QualityServices.delayScale)) : Self.timeout)
             guard !Task.isCancelled else { return }
             receive(check.isSample ? .sampleFinished : .timeout)
         }
@@ -79,11 +79,6 @@ struct StreamingPlayerSheet: View {
         default: lines.append("播放时间持续前进后记为已播放，30 秒内没有前进记为超时。")
         }
         return lines.joined(separator: "\n")
-    }
-
-    private var samplePace: Double {
-        let pace = UserDefaults.standard.double(forKey: "qualityPace")
-        return pace > 0 ? pace : 1
     }
 
     private func receive(_ event: StreamingPlaybackEvent) {

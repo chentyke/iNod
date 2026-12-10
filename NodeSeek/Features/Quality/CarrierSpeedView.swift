@@ -76,7 +76,6 @@ private struct CarrierSpeedCard: View {
         var parts = [node.provider, "约消耗 \(Int((Double(node.maximumBytes) / 1_000_000).rounded())) MB 流量"]
         if network.kind == .cellular { parts.append("当前使用蜂窝网络") }
         if network.isConstrained { parts.append("已开启低数据模式") }
-        if network.usesVPN { parts.append("经由 VPN，结果反映 VPN 出口") }
         return parts.joined(separator: "，") + "。"
     }
 
@@ -217,7 +216,7 @@ extension QualityServices {
     static var carrierSpeed: any CarrierSpeedTesting {
         guard QualityServices.usesSamples else { return LiveCarrierSpeedTester() }
         let scenario = UserDefaults.standard.string(forKey: "qualitySample").flatMap(QualitySampleScenario.init) ?? .complete
-        return SampleCarrierSpeedTester(scenario: scenario, pace: pace)
+        return SampleCarrierSpeedTester(scenario: scenario, delayScale: delayScale)
     }
 }
 

@@ -58,7 +58,7 @@ public extension NetworkQualityReport {
                 ipv6: .unavailable(.init(.noIPv6)),
                 ipDetails: .measured([
                     IPProfile(family: .v4,
-                              route: .init(source: "RIPEstat", queriedAt: date.addingTimeInterval(55), result: .measured(.init(prefix: "198.51.100.0/22", originASNs: [9808]))),
+                              route: .init(source: "RIPEstat", queriedAt: date.addingTimeInterval(55), result: .measured(.init(prefix: "198.51.100.0/24", originASNs: [9808]))),
                               usage: .init(source: "IPQuery", queriedAt: date.addingTimeInterval(55), result: .failed(.init(.rateLimited, detail: "IPQuery 返回 429")))),
                 ]),
                 routes: .measured([
@@ -121,15 +121,15 @@ public extension DeviceBenchmarkReport {
 /// Plays a sample report back step by step, with the live progress a real run would show.
 public struct SampleNetworkQualityTester: NetworkQualityTesting {
     public var scenario: QualitySampleScenario
-    public var pace: Double
-    public init(scenario: QualitySampleScenario = .complete, pace: Double = 1) { self.scenario = scenario; self.pace = pace }
+    public var delayScale: Double
+    public init(scenario: QualitySampleScenario = .complete, delayScale: Double = 1) { self.scenario = scenario; self.delayScale = delayScale }
 
     public var estimatedUsage: ClosedRange<Int64> { 50_000_000...450_000_000 }
     public var supportedSteps: [NetworkQualityStep] { NetworkQualityStep.allCases }
 
     public func run(_ steps: [NetworkQualityStep], continuing previous: NetworkQualityReport?) -> AsyncStream<NetworkQualityReport> {
         let final = NetworkQualityReport.sample(scenario, at: .now)
-        let pace = pace
+        let delayScale = delayScale
         return AsyncStream { continuation in
             let task = Task {
                 var report = previous?.resetting(Set(steps)) ?? NetworkQualityReport(
@@ -140,7 +140,7 @@ public struct SampleNetworkQualityTester: NetworkQualityTesting {
                     report.set(step, from: NetworkQualityReport(startedAt: .now, network: final.network, speed: .notIncluded, ipv4: .notIncluded, ipv6: .notIncluded))
                 }
                 continuation.yield(report)
-                func wait(_ seconds: Double) async throws { try await Task.sleep(for: .milliseconds(Int(seconds * pace * 1000))) }
+                func wait(_ seconds: Double) async throws { try await Task.sleep(for: .milliseconds(Int(seconds * delayScale * 1000))) }
                 do {
                     for step in steps {
                         if step == .speed {
@@ -174,13 +174,13 @@ public struct SampleNetworkQualityTester: NetworkQualityTesting {
 }
 
 public struct SampleDeviceBenchmark: DeviceBenchmarking {
-    public var pace: Double
-    public init(pace: Double = 1) { self.pace = pace }
+    public var delayScale: Double
+    public init(delayScale: Double = 1) { self.delayScale = delayScale }
     public var scratchBytes: Int64 { 320_000_000 }
 
     public func run() -> AsyncStream<DeviceBenchmarkReport> {
         let final = DeviceBenchmarkReport.sample(at: .now, cpuScale: Double.random(in: 0.97...1.02))
-        let pace = pace
+        let delayScale = delayScale
         return AsyncStream { continuation in
             let task = Task {
                 var report = DeviceBenchmarkReport(startedAt: .now, device: final.device, method: final.method, thermalAtStart: final.thermalAtStart)
@@ -196,7 +196,7 @@ public struct SampleDeviceBenchmark: DeviceBenchmarking {
                             case .storageRandom: report.storageRandom = .running(progress)
                             }
                             continuation.yield(report)
-                            try await Task.sleep(for: .milliseconds(Int(180 * pace)))
+                            try await Task.sleep(for: .milliseconds(Int(180 * delayScale)))
                         }
                         switch step {
                         case .cpuSingle: report.cpuSingle = final.cpuSingle

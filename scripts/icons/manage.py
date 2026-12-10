@@ -25,6 +25,8 @@ CATALOG = ROOT / "NodeSeek/Assets.xcassets/InkIcons"
 PREVIEW = ROOT / "build/icon-preview/index.html"
 NS = "{http://www.w3.org/2000/svg}"
 CONTENTS = '{"symbols":[{"filename":"symbol.svg","idiom":"universal"}],"info":{"author":"xcode","version":1}}\n'
+TEMPLATE_CAP_HEIGHT = 100
+FONT_CAP_HEIGHT_RATIO = 0.71
 SCALES = {"S": (495, 5.3), "M": (795, 6.6), "L": (1095, 7.5)}
 
 
@@ -64,12 +66,12 @@ class Icon:
         guides, layers = [], []
         for size, (baseline, scale) in SCALES.items():
             drawing = self.variants.get(size, self.drawing)
-            dx, dy = 69 - 16 * scale, -50 - 16 * scale
+            dx, dy = 69 - 16 * scale, -TEMPLATE_CAP_HEIGHT / 2 - 16 * scale
             x, _, right, _ = drawing.bounds
             for side, edge in (("left", dx + x * scale - 3), ("right", dx + right * scale + 3)):
                 guides.append(f'    <path id="{side}-margin-Regular-{size}" d="M{1380+edge:.2f} {baseline-160}v220"/>')
             guides.append(f'    <path id="Baseline-{size}" d="M0 {baseline}h3300"/>')
-            guides.append(f'    <path id="Capline-{size}" d="M0 {baseline-100}h3300"/>')
+            guides.append(f'    <path id="Capline-{size}" d="M0 {baseline - TEMPLATE_CAP_HEIGHT}h3300"/>')
             pen = SVGPathPen(None, ntos=lambda n: f"{n:.3f}".rstrip("0").rstrip("."))
             parse_path(drawing.outline, TransformPen(pen, (scale, 0, 0, scale, dx, dy)))
             layers.append(f'    <g id="Regular-{size}" transform="translate(1380 {baseline})"><path d="{pen.getCommands()}"/></g>')
@@ -132,7 +134,7 @@ def preview(icons):
         icon = icons[name]
         drawing = icon.variants.get(size, icon.drawing)
         scale = SCALES[size][1]
-        units_per_em = 100 / (0.71 * scale)
+        units_per_em = TEMPLATE_CAP_HEIGHT / (FONT_CAP_HEIGHT_RATIO * scale)
         left, _, right, _ = drawing.bounds
         width = right - left + 6 / scale
         box = f"{left-3/scale:.5f} {16-units_per_em/2:.5f} {width:.5f} {units_per_em:.5f}"

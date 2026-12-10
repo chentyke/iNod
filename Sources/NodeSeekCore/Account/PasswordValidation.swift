@@ -15,12 +15,15 @@ public struct PasswordValidation: Equatable, Sendable {
 
     public static func containsOnlyAllowedCharacters(_ text: String) -> Bool {
         text.utf8.allSatisfy { byte in
-            (byte >= 48 && byte <= 57)
-                || (byte >= 65 && byte <= 90)
-                || (byte >= 97 && byte <= 122)
-                || byte == 46
-                || byte == 45
-                || byte == 95
+            switch byte {
+            case UInt8(ascii: "0")...UInt8(ascii: "9"),
+                 UInt8(ascii: "A")...UInt8(ascii: "Z"),
+                 UInt8(ascii: "a")...UInt8(ascii: "z"),
+                 UInt8(ascii: "."), UInt8(ascii: "-"), UInt8(ascii: "_"):
+                true
+            default:
+                false
+            }
         }
     }
 

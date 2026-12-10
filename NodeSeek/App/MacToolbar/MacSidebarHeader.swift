@@ -16,65 +16,12 @@ struct MacSidebarHeader: View {
             .buttonStyle(.seekPill(primary: false))
 
             ForEach(model.items(in: .sidebar)) { item in
-                switch item.kind {
-                case .search(let prompt, let text):
-                    MacSidebarSearchField(item: item, prompt: prompt, text: text, showFeed: showFeed)
-                case .menu(let title, let sections):
+                if case .menu(let title, let sections) = item.kind {
                     MacSidebarMenu(item: item, title: title ?? item.label, sections: sections, showFeed: showFeed)
-                case .button, .share:
-                    EmptyView()
                 }
             }
         }
         .padding(.bottom, 8)
-    }
-}
-
-private struct MacSidebarCapsule: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .font(.subheadline)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-            .background(Color.seekCard, in: .capsule)
-            .overlay { Capsule().strokeBorder(Color.seekHairline.opacity(0.6), lineWidth: 0.5) }
-            .contentShape(.capsule)
-    }
-}
-
-private struct MacSidebarSearchField: View {
-    let item: MacToolbarItem
-    let prompt: String
-    let text: String
-    let showFeed: () -> Void
-    @State private var draft = ""
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(.inkSearchPosts).foregroundStyle(.secondary).accessibilityHidden(true)
-            TextField(prompt, text: $draft)
-                .textFieldStyle(.plain)
-                .focused($isFocused)
-                .submitLabel(.search)
-                .onSubmit {
-                    showFeed()
-                    item.action()
-                }
-                .accessibilityLabel(item.label)
-            if !draft.isEmpty {
-                Button("清除搜索", image: .inkClearInput) {
-                    draft = ""
-                    item.onTextChange("")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-            }
-        }
-        .modifier(MacSidebarCapsule())
-        .onChange(of: draft) { if isFocused { item.onTextChange(draft) } }
-        .onChange(of: text, initial: true) { if !isFocused, draft != text { draft = text } }
     }
 }
 
@@ -104,7 +51,12 @@ private struct MacSidebarMenu: View {
                 Spacer(minLength: 0)
                 Image(.inkChoose).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
             }
-            .modifier(MacSidebarCapsule())
+            .font(.subheadline)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .background(Color.seekCard, in: .capsule)
+            .overlay { Capsule().strokeBorder(Color.seekHairline.opacity(0.6), lineWidth: 0.5) }
+            .contentShape(.capsule)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

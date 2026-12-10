@@ -6,8 +6,7 @@ import SwiftUI
 extension QualityServices {
     static var streaming: any StreamingChecking {
         guard QualityServices.usesSamples else { return LiveStreamingChecker() }
-        let pace = UserDefaults.standard.double(forKey: "qualityPace")
-        return SampleStreamingChecker(pace: pace > 0 ? pace : 1)
+        return SampleStreamingChecker(delayScale: delayScale)
     }
 }
 
@@ -229,4 +228,4 @@ extension YouTubeRegionRule {
     }
 }
 
-#Preview("Idle") { NavigationStack { StreamingCheckView(countryCode: "US", run: StreamingCheckRun(checker: SampleStreamingChecker(pace: 0.3))) } }
+#Preview("Idle") { NavigationStack { StreamingCheckView(countryCode: "US", run: StreamingCheckRun(checker: SampleStreamingChecker(delayScale: 0.3))) } }

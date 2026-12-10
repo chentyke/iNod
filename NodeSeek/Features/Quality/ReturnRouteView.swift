@@ -182,7 +182,7 @@ struct ReturnRouteTraceView: View {
 
 extension QualityServices {
     static var returnRoute: any ReturnRouteTesting {
-        if QualityServices.usesSamples { return SampleReturnRouteTester(pace: pace) }
+        if QualityServices.usesSamples { return SampleReturnRouteTester(delayScale: delayScale) }
         return LiveReturnRouteTester()
     }
 }
